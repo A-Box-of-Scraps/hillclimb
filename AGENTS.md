@@ -23,6 +23,7 @@ tests/
 .gitattributes
 .gitignore
 AGENTS.md
+CHANGELOG.md
 dprint.json
 LICENSE
 mise.toml
