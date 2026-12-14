@@ -1,6 +1,6 @@
 # Explain what deserves human attention
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -28,3 +28,10 @@ to review and what the next contributor needs to know.
 
 - [Division of responsibilities](../../decisions/0001-keep-hillclimb-a-methodology-with-an-adaptable-reference-implementation.md)
 - Project owner discussion on human documentation, human responsibility.
+
+## Resolution
+
+[Human attention](../../../docs/explanation/human-attention.md) contrasts a rename with a one-line privacy decision.
+[Issues and batches](../../../docs/explanation/issues-and-batches.md) follows the lost draft to a combined
+demonstration. [Project knowledge](../../../docs/explanation/project-knowledge.md) separates an abandoned storage
+experiment from a decision and a map of the current design.

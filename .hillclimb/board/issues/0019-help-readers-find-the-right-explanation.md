@@ -1,6 +1,6 @@
 # Help readers find the right explanation
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -27,3 +27,9 @@ find out when to use a batch. Check each local destination.
 
 - [Current introduction](../../../README.md)
 - Project owner discussion on human documentation, progressive disclosure.
+
+## Resolution
+
+The [documentation homepage](../../../docs/README.md) is linked from the root and offers separate routes to trying,
+doing and understanding the work. The passing-gate question leads to verification; the batch question leads to issues
+and batches. Neither path requires reading the implementation.

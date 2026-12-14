@@ -1,7 +1,9 @@
 # Explain Hillclimb
 
-- Status: open
+- Status: accepted
 - Responsible: Titouan Réthoré
+- Accepted by: Titouan Réthoré
+- Accepted on: 2026-12-14
 
 ## Context
 
@@ -50,3 +52,31 @@ installation.
 - [Keep Hillclimb a methodology](../../decisions/0001-keep-hillclimb-a-methodology-with-an-adaptable-reference-implementation.md)
 - Project owner discussion on organizing human documentation by reader intent, using Diátaxis and progressive
   disclosure.
+
+## Resolution
+
+The [README](../../../README.md) now leads from a lost paragraph to the question of who decides whether a fix is good
+enough. The [documentation homepage](../../../docs/README.md) gives readers a direct route to each of seven explanations
+without requiring them to install Hillclimb. Titouan approved the two writing samples first and then accepted the
+complete set.
+
+## Retrospective
+
+The most useful feedback on our writing was about the wedding speech. The app preserves every edit and produces a
+thoroughly unusable notebook. The owner picked out that scene when approving the samples. We could then reuse the
+dilemma in [a teaching exercise](../../../docs/tutorials/your-first-batch.md) where the reader gets to say no.
+
+Reviewing two pages early gave us a concrete example of what to keep. For the adoption guides, review one complete task
+before repeating its structure across the rest. We checked every local link, but a working link doesn't tell us whether
+a newcomer knows which one to follow. Ask the next first-time reader to start at the README and find out why a passing
+gate can still lead to rejection.
+
+## Log
+
+### 2026-12-14
+
+The owner approved the README and philosophy samples in `208030e`. The [documentation homepage](../../../docs/README.md)
+and remaining explanations are ready for a combined reading. Check whether the argument still works for someone
+unfamiliar with the scripts.
+
+Titouan accepted this batch alongside [Teach Hillclimb](0007-teach-hillclimb.md).

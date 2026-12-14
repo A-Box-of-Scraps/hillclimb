@@ -1,6 +1,6 @@
 # Explain how to tell whether a change helped
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -29,3 +29,10 @@ next time, and what still calls for human judgment.
 
 - [Retrospective from the V1 trial](../batches/0005-validate-hillclimb-v1.md)
 - Project owner discussion on human documentation, verification and trust.
+
+## Resolution
+
+The [verification example](../../../docs/explanation/verification.md) uses the consumer test in which valid paperwork
+hides a missing prime. [Improving the loop](../../../docs/explanation/improving-the-loop.md) traces a missed
+installation failure to a better trial. [Failure modes](../../../docs/explanation/failure-modes.md) examines misleading
+measures and checks people stop running.

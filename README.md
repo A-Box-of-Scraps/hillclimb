@@ -40,6 +40,8 @@ the answer can still be **no**.
 
 ## Hillclimb in practice
 
+[Try your first improvement](docs/tutorials/your-first-improvement.md) or [browse the documentation](docs/README.md).
+
 You don't need our tools to try this. If you'd like a working starting point, take
 [our scripts and templates](hillclimb/) and change them to suit your project.
 

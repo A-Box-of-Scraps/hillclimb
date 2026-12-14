@@ -1,6 +1,6 @@
 # Teach coordination through a rejected result
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -28,3 +28,10 @@ demonstrate the improvement against the original baseline.
 
 - [Batch guidance](../../../hillclimb/templates/batch.yaml)
 - Project owner discussion on human documentation, human acceptance.
+
+## Resolution
+
+Replayed [the two-device exercise](../../../docs/tutorials/your-first-batch.md) in both orders. The first combined
+proposal kept both edits but revived a discarded copy. Remembering which version was discarded kept the final speech
+intact without losing a later edit. [The coordination guide](../../../docs/how-to/coordinate-a-batch.md) covers the
+decision and follow-up. This is a tabletop result, not a test of a real sync engine.

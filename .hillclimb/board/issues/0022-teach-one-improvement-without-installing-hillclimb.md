@@ -1,6 +1,6 @@
 # Teach one improvement without installing Hillclimb
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -28,3 +28,11 @@ to identify success without seeing a proposed solution.
 
 - [Issue guidance](../../../hillclimb/templates/issue.yaml)
 - Project owner discussion on human documentation, the first tutorial.
+
+## Resolution
+
+Ran the Python blocks from [the tutorial](../../../docs/tutorials/your-first-improvement.md) in a temporary directory.
+The disk check passed on the broken app. The restart check reported an empty string, then passed with a trial fix that
+also preserved a different draft and handled an empty directory.
+[The issue guide](../../../docs/how-to/write-an-issue.md) applies the same approach to losing a final word when closing
+a tab.
