@@ -1,6 +1,6 @@
 # Hillclimb
 
-One verified improvement at a time.
+> One verified improvement at a time.
 
 We can get five AI agents to work in parallel. We're still trying to figure out how to review five diffs in parallel
 with the one head we've got.
@@ -47,5 +47,7 @@ You don't need our tools to try this. If you'd like a working starting point, ta
 
 We use Hillclimb to build Hillclimb. See [what we're working on](.hillclimb/board/BOARD.md) or
 [how we checked that another project could actually use it](.hillclimb/board/batches/0005-validate-hillclimb-v1.md).
+
+---
 
 [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · A Box of Scraps

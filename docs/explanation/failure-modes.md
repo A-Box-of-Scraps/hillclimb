@@ -45,4 +45,4 @@ remains a claim about the simulation until we've tested the connection to the wo
 We've made searching a notebook of ten million entries instantaneous. Our customers have thirty notes apiece and can't
 find the one they wrote yesterday because the app sorts by creation date.
 
-Go watch somebody look for a note. We may need a different hill.
+Go watch somebody look for a note. **We may need a different hill.**
