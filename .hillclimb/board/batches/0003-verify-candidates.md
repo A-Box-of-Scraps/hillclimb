@@ -1,0 +1,50 @@
+# Verify candidates
+
+- Status: open
+- Responsible: Titouan Réthoré
+
+## Context
+
+The project needs fast feedback while editing and an executable acceptance
+decision that the landing procedure can consume later.
+
+## Baseline
+
+At `0d616aa`, `mise run check` exercises this repository, but the distributed
+scripts provide no gate, target selection or notice of changed checks.
+
+## Target
+
+A consumer can decide whether a candidate passes against a known target
+with one command and adapt that policy by editing Python.
+
+## Acceptance criteria
+
+- The same entry point works for an ordinary issue and a batch target.
+- The output identifies the candidate and baseline, highlights verification
+  changes and explains failing checks. Exit status reflects the policy.
+- Our own installation uses the gate for the existing repository checks.
+
+## Verification
+
+In a disposable Git repository, run the distributed example with a valid
+project. Edit the gate to introduce two failures, make a later check succeed
+and verify all three outcomes against a batch target. Restore a passing
+policy. Confirm the branch and commit have not moved. Run Hillclimb's own gate.
+
+## Constraints
+
+Keep policy in consumer-owned Python. No integration lock, rebase, push,
+automated human approval or built-in LLM client belongs in this batch.
+
+## Issues
+
+- [Identify the candidate and baseline](../issues/0008-identify-the-candidate-and-verification-baseline.md)
+- [Run editable project checks](../issues/0009-run-project-checks-through-an-editable-gate.md)
+- [Surface verification changes](../issues/0010-surface-changes-to-verification-rules.md)
+
+## References
+
+- [Project purpose and boundaries](../../research/PROJECT.md)
+- [Existing checks](../../../mise.toml)
+- Project owner discussion on the gate contract.
