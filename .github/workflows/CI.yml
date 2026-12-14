@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The gate compares the candidate with origin/main.
+          fetch-depth: 0
+
+      - name: Install and cache mise tools
+        uses: jdx/mise-action@v5
+        with:
+          cache: true
+
+      - name: Run gate
+        run: mise run gate -- --target origin/main
