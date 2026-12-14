@@ -1,0 +1,62 @@
+# Author and validate Hillclimb documents
+
+- Status: open
+
+## Context
+
+We wrote Hillclimb's first documents by hand. The first users of the tools
+will be contributors to this repository. They need to be able to change a
+template and trust that document creation and validation agree about its meaning.
+
+## Baseline
+
+The templates and Markdown exist, but there is no creation or validation
+command. Removing Verification from an issue currently goes undetected.
+
+## Target
+
+A contributor can go from a title to a complete, structurally valid document,
+see what is missing along the way and catch mistakes before integration.
+
+## Acceptance criteria
+
+- The same templates drive creation and validation without a separate registry.
+- A fresh skeleton with empty required sections fails with actionable errors.
+  Completing it in ordinary Markdown makes it pass.
+- A new requirement in a template affects both commands without editing Python.
+- The full check passes on our own documents, detects broken relationships
+  and leaves the working tree unchanged.
+
+## Verification
+
+1. In a disposable checkout, place the candidate templates and scripts alongside
+   the existing documents under `.hillclimb/`.
+2. Run `uv run .hillclimb/scripts/validate.py`. Expect a clean baseline.
+3. Run `uv run .hillclimb/scripts/new.py issue "Recover offline drafts"`.
+   Check the reported file, then run validation and inspect the missing content errors.
+4. Fill the required sections. Include a custom section. Verify success, then
+   mark the issue resolved without a resolution and verify failure.
+5. Supply the resolution. Add a required section to the issue template and
+   confirm the validator flags existing issues and the generator includes it
+   in a new skeleton.
+6. Restore the fixture. Break a batch link, confirm the diagnostic, repair the
+   link and rerun the full check. Verify validation itself changed no files.
+
+## Constraints
+
+Develop the distributable files in `hillclimb/`. Use standalone, non-interactive
+Python scripts with inline dependencies for `uv run`. Keep tests isolated from
+the active project. Board generation and Git integration are separate work.
+
+## Issues
+
+- [Catch template mistakes](../issues/0001-validate-templates.md)
+- [Create document skeletons](../issues/0002-create-document-skeletons.md)
+- [Validate Markdown](../issues/0003-validate-markdown.md)
+- [Check document references](../issues/0004-check-document-references.md)
+
+## References
+
+- [Project purpose and boundaries](../../research/PROJECT.md)
+- [Document templates](../../../hillclimb/templates/)
+- Project owner discussion on bootstrapping Hillclimb through its own verification loop.

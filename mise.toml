@@ -1,0 +1,5 @@
+[tools]
+python = "3.15.2"
+uv = "0.13.12"
+ruff = "0.17.6"
+"pypi:basedpyright" = "1.40.2"

@@ -1,0 +1,10 @@
+target-version = "py315"
+line-length = 120
+indent-width = 4
+extend-exclude = ["target"]
+
+[lint]
+extend-select = ["I", "EXE", "SIM117"]
+
+[format]
+indent-style = "tab"
