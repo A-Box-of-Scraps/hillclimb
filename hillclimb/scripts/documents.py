@@ -75,17 +75,18 @@ def read_document(path: Path, template: Template) -> Document:
 		line = token.map[0] + 1 if token.map else 1
 		if token.level == 0:
 			top_level_list = token.type == "bullet_list_open"
-		if token.type == "heading_open" and token.level == 0:
+		top_heading = token.type == "heading_open" and token.level == 0
+		if top_heading and token.tag == "h1":
+			if title is not None:
+				doc.report("duplicate title", line)
+			title = content(tokens[index + 1])
+			continue
+		if top_heading and token.tag == "h2":
 			heading = content(tokens[index + 1])
-			if token.tag == "h1":
-				if title is not None:
-					doc.report("duplicate title", line)
-				title = heading
-			elif token.tag == "h2":
-				if heading in section_names and heading in doc.sections:
-					doc.report(f"duplicate section: {heading}", line)
-				section = Entry(line)
-				doc.sections[heading] = section
+			if heading in section_names and heading in doc.sections:
+				doc.report(f"duplicate section: {heading}", line)
+			section = Entry(line)
+			doc.sections[heading] = section
 			continue
 
 		# Headings can contain links but do not supply a section's body.
@@ -103,9 +104,9 @@ def read_document(path: Path, template: Template) -> Document:
 			and tokens[index - 2].type == "list_item_open"
 		):
 			name, colon, value = content(token).partition(":")
+			if colon and name in doc.metadata:
+				doc.report(f"duplicate metadata: {name}", line)
 			if colon and name in metadata_names:
-				if name in doc.metadata:
-					doc.report(f"duplicate metadata: {name}", line)
 				item = Entry(line, value.strip())
 				doc.metadata[name] = item
 				collect_links(doc, item, token, line)
@@ -125,22 +126,22 @@ def read_document(path: Path, template: Template) -> Document:
 
 def check_fields(doc: Document, template: Template, collection: dict[Path, str]) -> None:
 	values = {name: field.text for name, field in doc.metadata.items()}
-	for rules, entries in ((template.metadata, doc.metadata), (template.sections, doc.sections)):
-		for rule in rules:
-			entry = entries.get(rule.name)
-			if entry is None:
-				if rule.is_required(values):
-					doc.report(f"missing required field: {rule.name}")
-				continue
-			if not entry.text and rule.is_required(values):
-				doc.report(f"empty required field: {rule.name}", entry.line)
-				continue
-			if isinstance(rule, Metadata) and (error := rule.check_value(entry.text)):
-				doc.report(f"{rule.name}: {error}", entry.line)
-			if rule.links:
-				expected = rule.links.template
-				matching = {p for p in entry.links if collection.get(p) == expected}
-				if len(matching) < rule.links.minimum:
-					doc.report(f"{rule.name}: expected at least {rule.links.minimum} {expected} link(s)", entry.line)
-				for other in sorted(entry.links - matching):
-					doc.report(f"{rule.name}: {other.name} does not match the {expected} template", entry.line)
+	for rule in [*template.metadata, *template.sections]:
+		entries = doc.metadata if isinstance(rule, Metadata) else doc.sections
+		entry = entries.get(rule.name)
+		if entry is None:
+			if rule.is_required(values):
+				doc.report(f"missing required field: {rule.name}")
+			continue
+		if not entry.text and rule.is_required(values):
+			doc.report(f"empty required field: {rule.name}", entry.line)
+			continue
+		if isinstance(rule, Metadata) and (error := rule.check_value(entry.text)):
+			doc.report(f"{rule.name}: {error}", entry.line)
+		if rule.links:
+			expected = rule.links.template
+			matching = {p for p in entry.links if collection.get(p) == expected}
+			if len(matching) < rule.links.minimum:
+				doc.report(f"{rule.name}: expected at least {rule.links.minimum} {expected} link(s)", entry.line)
+			for other in sorted(entry.links - matching):
+				doc.report(f"{rule.name}: {other.name} does not match the {expected} template", entry.line)

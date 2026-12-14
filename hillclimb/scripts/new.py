@@ -12,6 +12,25 @@ from pathlib import Path
 from templates import ROOT, Template, load_templates
 
 
+def collection_filename(template: Template, title: str, filename: str | None) -> str:
+	ids: set[int] = set()
+	if template.naming == "sequential":
+		for path in ROOT.glob(template.path):
+			if (number := template.identifier(path)) is not None:
+				ids.add(number)
+
+	if filename is None:
+		slug = "-".join(re.findall(r"[^\W_]+", title.lower()))
+		if not slug:
+			raise ValueError("cannot derive a slug from the title; supply --filename")
+		if template.naming == "sequential":
+			slug = f"{max(ids, default=0) + 1:04d}-{slug}"
+		filename = slug + Path(template.path).suffix
+	if template.identifier(Path(filename)) in ids:
+		raise ValueError(f"ID already in use: {filename}")
+	return filename
+
+
 def destination(template: Template, title: str, directory: str, filename: str | None) -> Path:
 	pattern = Path(template.path)
 	if not any(char in template.path for char in "*?["):
@@ -27,22 +46,7 @@ def destination(template: Template, title: str, directory: str, filename: str | 
 		if filename is not None and Path(filename).name != filename:
 			raise ValueError("--filename must be a filename, not a path")
 
-		ids: set[int] = set()
-		if template.naming == "sequential":
-			for path in ROOT.glob(template.path):
-				if (number := template.identifier(path)) is not None:
-					ids.add(number)
-
-		if filename is None:
-			slug = "-".join(re.findall(r"[^\W_]+", title.lower()))
-			if not slug:
-				raise ValueError("cannot derive a slug from the title; supply --filename")
-			if template.naming == "sequential":
-				slug = f"{max(ids, default=0) + 1:04d}-{slug}"
-			filename = slug + pattern.suffix
-		target = ROOT / folder / directory / filename
-		if template.identifier(target) in ids:
-			raise ValueError(f"ID already in use: {filename}")
+		target = ROOT / folder / directory / collection_filename(template, title, filename)
 
 	# Check the resolved location too: a symlink can escape the collection.
 	resolved = target.resolve()

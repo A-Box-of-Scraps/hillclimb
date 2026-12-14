@@ -4,11 +4,19 @@ uv = "0.13.12"
 ruff = "0.17.6"
 "pypi:basedpyright" = "1.40.2"
 
+[tasks.setup]
+description = "Prepare the local Python environment for editors and tests"
+run = [
+    "test -f .venv/pyvenv.cfg || uv venv .venv",
+    "uv pip install --python .venv -r hillclimb/scripts/new.py -r hillclimb/scripts/validate.py",
+]
+
 [tasks.check]
+depends = ["setup"]
 description = "Check formatting, lint, types and the document workflow"
 run = [
     "ruff format --check .",
     "ruff check .",
-    "uv run --with-requirements hillclimb/scripts/validate.py basedpyright",
-    "uv run --with-requirements hillclimb/scripts/validate.py python -m unittest discover -s tests",
+    "basedpyright",
+    "uv run --no-project --python .venv python -m unittest discover -s tests",
 ]

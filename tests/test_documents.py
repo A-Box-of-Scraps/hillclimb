@@ -7,6 +7,7 @@ import unittest
 from functools import cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from textwrap import dedent
 
 SOURCE = Path(__file__).resolve().parents[1] / "hillclimb"
 
@@ -78,7 +79,7 @@ class DocumentTests(unittest.TestCase):
 
 	def cli(self, script: str, *args: str | Path, fails: bool = False) -> str:
 		result = subprocess.run(
-			[sys.executable, "-B", self.root / "scripts" / script, *args],
+			[sys.executable, self.root / "scripts" / script, *args],
 			cwd=self.root.parent,
 			text=True,
 			capture_output=True,
@@ -110,17 +111,20 @@ class DocumentTests(unittest.TestCase):
 	def test_new_template_drives_both_commands(self) -> None:
 		_ = self.write(
 			"templates/benchmark.yaml",
-			"""name: Benchmark
-path: benchmarks/*.md
-naming: slug
-metadata:
-  - name: Kind
-    default: quick
-    choices: [quick, extended]
-sections:
-  - name: Result
-    required_when: {Kind: [quick]}
-""",
+			dedent(
+				"""\
+				name: Benchmark
+				path: benchmarks/*.md
+				naming: slug
+				metadata:
+				  - name: Kind
+				    default: quick
+				    choices: [quick, extended]
+				sections:
+				  - name: Result
+				    required_when: {Kind: [quick]}
+				"""
+			),
 		)
 		_ = self.cli("new.py", "benchmark", "Cold start")
 		path = self.root / "benchmarks/cold-start.md"
@@ -136,20 +140,23 @@ sections:
 		self.assertIn(path.name, self.cli("new.py", "issue", "Recover offline drafts"))
 		self.assertEqual(
 			path.read_text(),
-			"""# Recover offline drafts
+			dedent(
+				"""\
+				# Recover offline drafts
 
-- Status: open
+				- Status: open
 
-## Problem
+				## Problem
 
-## Goal
+				## Goal
 
-## Acceptance criteria
+				## Acceptance criteria
 
-## Verification
+				## Verification
 
-## References
-""",
+				## References
+				"""
+			),
 		)
 		self.assertIn("Verification", self.cli("validate.py", fails=True))
 		_ = path.write_text(ISSUE + "\n## Custom heading\nExtra context.\n")
@@ -253,12 +260,14 @@ sections:
 		_ = self.write(
 			"board/issues/0002-second.md",
 			ISSUE
-			+ """
-[remote](https://example.invalid)
-[anchor](#goal)
-[local](../../../with%20space.txt#anchor)
-![image](missing.png)
-""",
+			+ dedent(
+				"""
+				[remote](https://example.invalid)
+				[anchor](#goal)
+				[local](../../../with%20space.txt#anchor)
+				![image](missing.png)
+				"""
+			),
 		)
 		result = self.cli("validate.py", fails=True)
 		self.assertIn("with%20space.txt", result)

@@ -4,7 +4,13 @@ indent-width = 4
 extend-exclude = ["target"]
 
 [lint]
-extend-select = ["I", "EXE", "SIM117"]
+# PLR1702 is still in preview. Opt in only to explicitly selected preview rules.
+preview = true
+explicit-preview-rules = true
+extend-select = ["I", "EXE", "SIM117", "PLR1702"]
+
+[lint.pylint]
+max-nested-blocks = 3
 
 [format]
 indent-style = "tab"

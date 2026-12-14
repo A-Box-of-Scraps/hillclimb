@@ -1,4 +1,6 @@
 {
     "pythonVersion": "3.15",
+    "venvPath": ".",
+    "venv": ".venv",
     "executionEnvironments": [{"root": "hillclimb/scripts"}]
 }

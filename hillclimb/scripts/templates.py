@@ -41,6 +41,16 @@ class Section(Content):
 	def is_required(self, values: dict[str, str]) -> bool:
 		return self.required or any(values.get(key) in allowed for key, allowed in self.required_when.items())
 
+	def check_condition(self, metadata: dict[str, Metadata]) -> None:
+		if len(self.required_when) > 1 or (self.required_when and self.required):
+			raise ValueError(f"{self.name}: use required or a single required_when condition")
+		for key, values in self.required_when.items():
+			if key not in metadata or not values:
+				raise ValueError(f"{self.name}: invalid required_when condition on {key!r}")
+			for value in values:
+				if error := metadata[key].check_value(value):
+					raise ValueError(f"{self.name}: required_when {key}: {error}")
+
 
 class Metadata(Section):
 	type: Literal["text", "date"] = "text"
@@ -117,14 +127,7 @@ class Template(Rule):
 					raise ValueError(f"{field.name}: unknown template {field.links.template!r}")
 				if field.links.minimum < 1:
 					raise ValueError(f"{field.name}: links.minimum must be positive")
-			if len(field.required_when) > 1 or (field.required_when and field.required):
-				raise ValueError(f"{field.name}: use required or a single required_when condition")
-			for key, values in field.required_when.items():
-				if key not in metadata or not values:
-					raise ValueError(f"{field.name}: invalid required_when condition on {key!r}")
-				for value in values:
-					if error := metadata[key].check_value(value):
-						raise ValueError(f"{field.name}: required_when {key}: {error}")
+			field.check_condition(metadata)
 
 
 def load_templates(root: Path = ROOT) -> dict[str, Template]:
