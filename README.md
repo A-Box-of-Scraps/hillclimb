@@ -2,36 +2,48 @@
 
 One verified improvement at a time.
 
-## What is that?
+We can get five AI agents to work in parallel. We're still trying to figure out how to review five diffs in parallel
+with the one head we've got.
 
-Hillclimb is a methodology for humans and AI agents to work together on projects where results can be checked quickly
-and reliably.
+Hillclimb is a way for humans and agents to work together when we can check the results quickly and reliably. The idea
+is to spend our attention on **whether the project got better** and give the agents a good way to find out for
+themselves when it didn't.
 
-Say you're building a new _(and super cool)_ notes app. Before asking an agent to implement offline storage, try
-answering this question:
+## Where the hell is my paragraph?
 
-**If I write a draft, quit the app and reopen it offline, is my text still there?**
+You're on a train with no internet. You've spent half an hour getting a paragraph just right in your _(extremely cool)_
+notes app. You quit the app, open it again and find yourself staring at an empty page.
 
-## How it works
+Back at your desk, you're about to ask an agent to implement offline storage. Try this instead:
 
-1. **Find a gap.** Try the scenario on the current project. If the draft disappears, write an issue describing what
-   failed and how to verify the fix.
-2. **Coordinate the work.** If saving and restoring drafts need separate issues, group them into a batch with one shared
-   goal. Agents can work in parallel.
-3. **Verify the result.** Try the original scenario on the combined changes. If the exact text comes back, keep a check
-   that will catch a future regression.
+1. **Reproduce the pain.** Disconnect, write a note, quit the app and reopen it. Is the exact text still there?
+2. **Give the agent the problem and the check.** Let it figure out how to keep the text. If it comes back with a passing
+   storage test and an empty editor, send it back.
+3. **Keep the improvement.** Once the text survives, keep a check that will catch it disappearing again. The next change
+   has to preserve that paragraph too.
 
-Each verified result becomes the baseline for the next improvement.
+Now edit the same note on two devices while they're offline. Reconnect them.
 
-**We use Hillclimb to build Hillclimb.**
+Ah.
 
-Browse [our batches](.hillclimb/board/batches/) or explore the [templates and scripts](hillclimb/) we use in this
-repository.
+## Pick a harder problem
 
-## Changelog
+An agent can handle a small, well-understood **issue** on its own. Keeping both devices in sync without losing anybody's
+work might take several issues, several agents and some decidedly human opinions about what should happen when two edits
+disagree.
 
-All notable changes to this project are documented [HERE](CHANGELOG.md)!
+We group that work into a **batch**. Agents can explore different approaches in parallel. We integrate one verified
+change at a time. A human tries the combined result and decides whether to accept it. Every issue can be resolved and
+the answer can still be **no**.
 
-## License
+[Why we'd like a much harder job](docs/explanation/philosophy.md) explains what we delegate and what we keep.
 
-Licensed under the [MIT License](LICENSE) by A Box of Scraps.
+## Hillclimb in practice
+
+You don't need our tools to try this. If you'd like a working starting point, take
+[our scripts and templates](hillclimb/) and change them to suit your project.
+
+We use Hillclimb to build Hillclimb. See [what we're working on](.hillclimb/board/BOARD.md) or
+[how we checked that another project could actually use it](.hillclimb/board/batches/0005-validate-hillclimb-v1.md).
+
+[Changelog](CHANGELOG.md) · [MIT License](LICENSE) · A Box of Scraps
