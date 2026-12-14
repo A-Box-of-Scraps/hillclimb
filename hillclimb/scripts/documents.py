@@ -62,6 +62,26 @@ def content(token: Token) -> str:
 	return ""
 
 
+def try_read_metadata(doc: Document, token: Token, line: int, names: set[str]) -> bool:
+	name, colon, value = content(token).partition(":")
+	if not colon or name not in names:
+		return False
+	if name in doc.metadata:
+		doc.report(f"duplicate metadata: {name}", line)
+	item = Entry(line, value.strip())
+	doc.metadata[name] = item
+	collect_links(doc, item, token, line)
+	return True
+
+
+def read_content(doc: Document, section: Entry, token: Token, line: int, *, heading: bool) -> None:
+	# Headings can contain links but do not supply a section's body.
+	if token.type == "inline":
+		collect_links(doc, section, token, line)
+	if not heading and not section.text:
+		section.text = content(token)
+
+
 def read_document(path: Path, template: Template) -> Document:
 	doc = Document(path)
 	tokens = MARKDOWN.parse(path.read_text(encoding="utf-8"))
@@ -91,33 +111,21 @@ def read_document(path: Path, template: Template) -> Document:
 			doc.sections[heading] = section
 			continue
 
-		# Headings can contain links but do not supply a section's body.
-		if token.type == "inline" and tokens[index - 1].type == "heading_open":
-			collect_links(doc, section, token, line)
-			continue
-
 		# Only the first paragraph of a top-level bullet before the sections
 		# can declare metadata. Lists in the body and fenced examples cannot.
-		if (
+		metadata_candidate = (
 			section is intro
 			and top_level_list
 			and token.type == "inline"
 			and token.level == 3
+			and tokens[index - 1].type == "paragraph_open"
 			and tokens[index - 2].type == "list_item_open"
-		):
-			name, colon, value = content(token).partition(":")
-			if colon and name in doc.metadata:
-				doc.report(f"duplicate metadata: {name}", line)
-			if colon and name in metadata_names:
-				item = Entry(line, value.strip())
-				doc.metadata[name] = item
-				collect_links(doc, item, token, line)
-				continue
+		)
+		if metadata_candidate and try_read_metadata(doc, token, line, metadata_names):
+			continue
 
-		if token.type == "inline":
-			collect_links(doc, section, token, line)
-		if not section.text:
-			section.text = content(token)
+		is_heading = token.type == "inline" and tokens[index - 1].type == "heading_open"
+		read_content(doc, section, token, line, heading=is_heading)
 
 	if template.title.required and not doc.title:
 		doc.report("missing or empty title")

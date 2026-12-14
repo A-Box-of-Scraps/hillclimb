@@ -7,10 +7,13 @@ extend-exclude = ["target"]
 # PLR1702 is still in preview. Opt in only to explicitly selected preview rules.
 preview = true
 explicit-preview-rules = true
-extend-select = ["I", "EXE", "SIM117", "PLR1702"]
+extend-select = ["I", "EXE", "SIM117", "C901", "PLR1702"]
 
 [lint.pylint]
 max-nested-blocks = 3
+
+[lint.mccabe]
+max-complexity = 10
 
 [format]
 indent-style = "tab"

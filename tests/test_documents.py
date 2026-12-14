@@ -229,6 +229,11 @@ class DocumentTests(WorkspaceTests):
 		_ = path.write_text(ISSUE.replace("Restart offline and compare the text.", "- WIP"))
 		_ = self.cli("validate.py")
 
+	def test_heading_in_bullet_is_not_metadata(self) -> None:
+		text = ISSUE.replace("- Status: open", "- # Status: open")
+		path = self.write("board/issues/0001-test.md", text)
+		self.assertIn("missing required field: Status", self.cli("validate.py", path, fails=True))
+
 	def test_metadata_and_duplicate_fields(self) -> None:
 		text = ISSUE.replace("- Status: open", "- Status: open\n- Status: invalid")
 		_ = self.write("board/issues/0001-test.md", text + "\n## Goal\nExtra goal.\n")

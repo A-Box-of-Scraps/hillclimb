@@ -57,6 +57,12 @@ class Metadata(Section):
 	choices: list[str] | None = None
 	default: str | None = None
 
+	def check_definition(self) -> None:
+		if self.choices is not None and not self.choices:
+			raise ValueError(f"{self.name}: empty choices")
+		if self.default is not None and (error := self.check_value(self.default)):
+			raise ValueError(f"{self.name} default: {error}")
+
 	def check_value(self, value: str) -> str | None:
 		if self.choices is not None and value not in self.choices:
 			return f"expected one of {', '.join(self.choices)}"
@@ -117,10 +123,7 @@ class Template(Rule):
 				seen.add(field.name)
 		metadata = {field.name: field for field in self.metadata}
 		for field in self.metadata:
-			if field.choices is not None and not field.choices:
-				raise ValueError(f"{field.name}: empty choices")
-			if field.default is not None and (error := field.check_value(field.default)):
-				raise ValueError(f"{field.name} default: {error}")
+			field.check_definition()
 		for field in [*self.metadata, *self.sections]:
 			if field.links:
 				if field.links.template not in templates:
