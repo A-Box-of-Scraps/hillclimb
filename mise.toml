@@ -17,7 +17,8 @@ run = [
         -r hillclimb/scripts/new.py \
         -r hillclimb/scripts/validate.py \
         -r hillclimb/scripts/board.py \
-        -r hillclimb/scripts/land.py""",
+        -r hillclimb/scripts/land.py \
+        -r .github/scripts/release.py""",
 ]
 
 [tasks.fmt]
@@ -44,6 +45,7 @@ run = """
 status=0
 basedpyright || status=1
 basedpyright --project .hillclimb || status=1
+basedpyright --project .github || status=1
 exit "$status"
 """
 

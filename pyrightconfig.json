@@ -4,6 +4,7 @@
     "venv": ".venv",
     "executionEnvironments": [
         {"root": "hillclimb/scripts"},
-        {"root": ".hillclimb/scripts"}
+        {"root": ".hillclimb/scripts"},
+        {"root": ".github/scripts"}
     ]
 }

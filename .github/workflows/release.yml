@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Bump the latest SemVer tag (first release is 0.1.0)
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: Optional SemVer override (e.g. 1.0.0 or 1.0.0-rc.1)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency: hillclimb-release
+
+jobs:
+  ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/CI.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository with full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install uv and Python with mise
+        uses: jdx/mise-action@v5
+        with:
+          install_args: uv python
+
+      - name: Prepare changelog and release notes
+        env:
+          VERSION: ${{ inputs.version }}
+          BUMP: ${{ inputs.bump }}
+        run: ./.github/scripts/prepare-release.sh
+
+      - name: Tag and package the release
+        run: ./.github/scripts/package-release.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/publish-release.sh
