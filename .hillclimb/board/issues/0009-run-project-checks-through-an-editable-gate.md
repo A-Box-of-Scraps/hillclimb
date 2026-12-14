@@ -1,6 +1,6 @@
 # Run project checks through an editable gate
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -36,3 +36,13 @@ the checks, rerun and verify success. Run the project's own gate as well.
 
 - [Existing development checks](../../../mise.toml)
 - Project owner discussion on consumer-owned verification policy.
+
+## Resolution
+
+The [distributed example](../../../hillclimb/scripts/gate.py) verifies the
+consumer's documents. The [installed project gate](../../scripts/gate.py)
+also runs the repository checks. `mise run check` delegates to this policy.
+
+A failing command, a failed Python condition and an unavailable executable
+all appeared in one run. A subsequent command still ran. Restoring the
+passing policy returned zero.

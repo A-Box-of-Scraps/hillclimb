@@ -12,13 +12,5 @@ run = [
 ]
 
 [tasks.check]
-depends = ["setup"]
-description = "Check formatting, lint, types and the document workflow"
-run = [
-    "ruff format --check .",
-    "ruff check .",
-    "basedpyright",
-    "basedpyright --project .hillclimb",
-    "uv run .hillclimb/scripts/validate.py",
-    "uv run --no-project --python .venv python -m unittest discover -s tests",
-]
+description = "Verify the current candidate against the project gate"
+run = "uv run .hillclimb/scripts/gate.py"

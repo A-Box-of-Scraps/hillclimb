@@ -48,3 +48,17 @@ automated human approval or built-in LLM client belongs in this batch.
 - [Project purpose and boundaries](../../research/PROJECT.md)
 - [Existing checks](../../../mise.toml)
 - Project owner discussion on the gate contract.
+
+## Log
+
+### 2026-12-14
+
+Ran the distributed example in a disposable repository using `trunk` as
+the default branch. Against an explicit batch target, an uncommitted policy
+edit appeared in the review notice. The two deliberate failures and the
+passing document check all ran. Restoring the policy produced a clean pass
+without changing the branch, HEAD or working tree.
+
+Installed the helper from `bdec203` on this branch and customized the
+[project gate](../../scripts/gate.py). The original repository checks passed
+before the switch. All seven gate steps passed after it, including 20 tests.
