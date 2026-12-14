@@ -30,6 +30,32 @@ mise fmt --check || status=1
 exit "$status"
 """
 
+[tasks.lint]
+description = "Lint Python with Ruff"
+run = "ruff check ."
+
+[tasks.typecheck]
+description = "Check source and installed scripts with BasedPyright"
+run = """
+status=0
+basedpyright || status=1
+basedpyright --project .hillclimb || status=1
+exit "$status"
+"""
+
+[tasks.test]
+description = "Run the test suite"
+run = "uv run --no-project --python .venv python -m unittest discover -s tests"
+
+[tasks.validate]
+description = "Validate Hillclimb documents and the coordination board"
+run = "uv run .hillclimb/scripts/validate.py"
+
 [tasks.check]
+description = "Run all repository checks"
+depends = ["setup"]
+run = "mise run --continue-on-error validate ::: fmt:check ::: lint ::: typecheck ::: test"
+
+[tasks.gate]
 description = "Verify the current candidate against the project gate"
 run = "uv run .hillclimb/scripts/gate.py"
