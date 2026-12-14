@@ -1,6 +1,6 @@
 # Show how to adapt the reference implementation
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -28,3 +28,11 @@ actually visible to a human on the regenerated board.
 
 - [Decision on adaptation](../../decisions/0001-keep-hillclimb-a-methodology-with-an-adaptable-reference-implementation.md)
 - Project owner discussion on human documentation, the value of reference material.
+
+## Resolution
+
+Repeated the [status adaptation](../../../docs/how-to/adapt-hillclimb.md) in disposable installations. Regeneration and
+validation succeeded while the renamed active batch was absent. Updating the renderer restored the expected link.
+Assignment, the blocked marker and removal on cancellation worked. The
+[example collection](../../../docs/reference/templates.md) accepted a pending trial with an issue link and required
+evidence once it passed.

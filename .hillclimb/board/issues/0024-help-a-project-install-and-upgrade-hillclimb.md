@@ -1,6 +1,6 @@
 # Help a project install and upgrade Hillclimb
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -27,3 +27,12 @@ affect behavior. Compare the authored files before and after.
 
 - [Earlier upgrade trial](0016-preserve-consumer-changes-across-an-upgrade.md)
 - Project owner discussion on human documentation, installation and upgrades.
+
+## Resolution
+
+Followed the [installation](../../../docs/how-to/install-hillclimb.md) and
+[upgrade](../../../docs/how-to/upgrade-hillclimb.md) commands in a disposable repository using a local source clone. The
+comparison showed a deliberate edit to `scripts/checks.py` on both sides before patching. After setting that test edit
+aside, the upgrade from `5aed993` to `d53df76` preserved seven files byte for byte: gate, batch template, renderer,
+brief, issue, batch and board. The gate still rejected a truncated speech and the template still rejected the old
+status. The final worktree was clean.

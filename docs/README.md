@@ -22,6 +22,23 @@ cares about, give that outcome a name, a human owner and a demonstration. We cal
 - [Write an issue an agent can finish](how-to/write-an-issue.md)
 - [Coordinate a batch without supervising every keystroke](how-to/coordinate-a-batch.md)
 
+## I want to use the tools
+
+Start with [a basic installation](how-to/install-hillclimb.md). There's an optional throwaway project with a local Git
+remote. Use it to [make the gate reject a broken result](how-to/define-your-gate.md), then
+[land the corrected change](how-to/land-a-change.md) without touching a shared server.
+
+Already installed? [Adapt the templates and board](how-to/adapt-hillclimb.md) or
+[upgrade without losing local changes](how-to/upgrade-hillclimb.md).
+
+## I need to look something up
+
+- [Repository layout and installation ownership](reference/repository.md)
+- [Command arguments, effects and failures](reference/commands.md)
+- [Configuration defaults and precedence](reference/configuration.md)
+- [Document types and lifecycles](reference/documents.md)
+- [Template rules and validation limits](reference/templates.md)
+
 ## I want to understand the reasoning
 
 | Question                                     | Read                                                    |

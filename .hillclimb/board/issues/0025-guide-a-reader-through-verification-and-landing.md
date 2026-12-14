@@ -1,6 +1,6 @@
 # Guide a reader through verification and landing
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -27,3 +27,11 @@ candidate lands on the configured branch. Check the reference against the shippe
 
 - [Consumer trial](../../../tests/test_consumer.py)
 - Project owner discussion on human documentation, project-specific checks.
+
+## Resolution
+
+Ran the [gate example](../../../docs/how-to/define-your-gate.md) and
+[landing rehearsal](../../../docs/how-to/land-a-change.md) with a local bare remote. The default gate accepted the
+truncated file. The project check rejected it and both remote branch tips stayed put. After the correction, the verified
+HEAD matched `stage/rehearsal` and `stage/main` still held the initial commit. Compared the command reference with all
+five help screens and exercised the configured remote and target.
