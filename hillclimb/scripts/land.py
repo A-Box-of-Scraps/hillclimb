@@ -3,7 +3,12 @@
 # dependencies = ["filelock>=4.5"]
 # ///
 
-"""Fast-forward an existing branch on origin to a verified commit."""
+"""Fast-forward an existing branch on origin to a verified commit.
+
+Configure lock_timeout_seconds, retry_delays_seconds and retry_jitter in the
+optional [land] table of .hillclimb/config.toml. Each delay permits one retry
+after a competing advance. Use [] to disable retries and 0 to disable jitter.
+"""
 
 import argparse
 import os
@@ -15,10 +20,8 @@ from hashlib import sha256
 from pathlib import Path
 
 from checks import REPOSITORY, default_branch, git
+from config import LandConfig, load_land_config
 from filelock import FileLock, Timeout
-
-LOCK_TIMEOUT = 600
-RETRY_DELAYS = (1, 3, 10)
 
 
 @dataclass(frozen=True)
@@ -152,11 +155,12 @@ def push(candidate: Candidate, target: str, baseline: str) -> bool:
 	raise ValueError(f"push failed: {result.stderr.strip()}\n{result.stdout.strip()}")
 
 
-def land(candidate: Candidate, target: str) -> None:
+def land(candidate: Candidate, target: str, config: LandConfig) -> None:
 	common_dir = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
 	key = sha256(target.encode()).hexdigest()
-	lock = FileLock(common_dir / f"hillclimb-{key}.lock", timeout=LOCK_TIMEOUT, fallback_to_soft=False)
-	for attempt in range(len(RETRY_DELAYS) + 1):
+	lock = FileLock(common_dir / f"hillclimb-{key}.lock", timeout=config.lock_timeout_seconds, fallback_to_soft=False)
+	delays = config.retry_delays_seconds
+	for attempt in range(len(delays) + 1):
 		with lock:
 			candidate.check()
 			baseline = fetch(target)
@@ -171,9 +175,9 @@ def land(candidate: Candidate, target: str) -> None:
 			if push(candidate, target, baseline):
 				return
 
-		if attempt == len(RETRY_DELAYS):
+		if attempt == len(delays):
 			raise ValueError(f"origin/{target} kept advancing; retry limit reached")
-		delay = RETRY_DELAYS[attempt] * random.uniform(0.8, 1.2)
+		delay = delays[attempt] * random.uniform(1 - config.retry_jitter, 1 + config.retry_jitter)
 		print(f"origin/{target} advanced; retrying in {delay:.1f}s", flush=True)
 		time.sleep(delay)
 
@@ -189,6 +193,7 @@ def main() -> None:
 	_ = parser.add_argument("--dry-run", action="store_true", help="inspect only; do not fetch or integrate")
 	args = parser.parse_args(namespace=Arguments())
 	try:
+		config = load_land_config(REPOSITORY / ".hillclimb/config.toml")
 		target = default_branch() if args.target is None else args.target
 		if target.startswith(("origin/", "refs/")) or git("check-ref-format", "--branch", target) != target:
 			raise ValueError("use a short branch name, not a remote, revision or refspec")
@@ -196,7 +201,7 @@ def main() -> None:
 		if args.dry_run:
 			inspect(candidate, target)
 		else:
-			land(candidate, target)
+			land(candidate, target, config)
 	except Timeout:
 		parser.exit(1, "timed out waiting for the target integration lock\n")
 	except (ValueError, OSError) as exc:

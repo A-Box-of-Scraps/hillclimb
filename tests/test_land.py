@@ -13,6 +13,8 @@ from textwrap import dedent, indent
 from typing import override
 from unittest.mock import patch
 
+from hillclimb.scripts.config import LandConfig, load_land_config
+
 SOURCE = Path(__file__).resolve().parents[1] / "hillclimb/scripts"
 
 RECORD = """\
@@ -45,6 +47,19 @@ def commit(repo: Path, name: str, text: str) -> str:
 	_ = git(repo, "add", ".")
 	_ = git(repo, "commit", "-qm", name)
 	return git(repo, "rev-parse", "HEAD")
+
+
+class LandConfigTests(unittest.TestCase):
+	def test_missing_and_partial_config_keep_defaults(self) -> None:
+		with TemporaryDirectory() as root:
+			path = Path(root) / "config.toml"
+			defaults = LandConfig(600, (1, 3, 10), 0.2)
+			self.assertEqual(load_land_config(path), defaults)
+			for content in ("", "[land]"):
+				_ = path.write_text(content)
+				self.assertEqual(load_land_config(path), defaults)
+			_ = path.write_text("[land]\nretry_jitter = 1")
+			self.assertEqual(load_land_config(path), LandConfig(600, (1, 3, 10), 1))
 
 
 class LandingTests(unittest.TestCase):
@@ -91,16 +106,11 @@ class LandingTests(unittest.TestCase):
 		_ = git(self.repo, "remote", "set-head", "origin", "trunk")
 		_ = git(self.repo, "switch", "-qc", "candidate")
 
-	def land(self, *args: str, fails: bool = False, repo: Path | None = None, setup: str = "") -> str:
+	def land(self, *args: str, fails: bool = False, repo: Path | None = None) -> str:
 		scripts = (repo or self.repo) / ".hillclimb/scripts"
-		command = [sys.executable, str(scripts / "land.py")]
-		cwd = self.root
-		if setup:
-			command = [sys.executable, "-c", f"import land; {setup}; land.main()"]
-			cwd = scripts
 		result = subprocess.run(
-			[*command, *args],
-			cwd=cwd,
+			[sys.executable, str(scripts / "land.py"), *args],
+			cwd=self.root,
 			text=True,
 			stdout=subprocess.PIPE,
 			stderr=subprocess.STDOUT,
@@ -126,6 +136,31 @@ class LandingTests(unittest.TestCase):
 		self.assertEqual(git(self.repo, "rev-parse", "trunk"), base)
 		self.assertIn("Already integrated", self.land())
 		self.assertEqual(self.calls, [["candidate", "trunk", candidate, base]])
+
+	def test_invalid_config_stops_before_integration(self) -> None:
+		base = git(self.remote, "show-ref")
+		for settings, expected in (
+			("[land", "config.toml"),
+			("[lands]", "lands"),
+			("land.rety_jitter = 1", "land.rety_jitter"),
+			("land = false", "land"),
+			("land.lock_timeout_seconds = 0", "lock_timeout_seconds"),
+			("land.lock_timeout_seconds = true", "lock_timeout_seconds"),
+			("land.retry_delays_seconds = 1", "retry_delays_seconds"),
+			("land.retry_delays_seconds = [1, -1]", "retry_delays_seconds"),
+			("land.retry_delays_seconds = [inf]", "retry_delays_seconds"),
+			("land.retry_delays_seconds = [1e99]", "retry_delays_seconds"),
+			("land.retry_jitter = nan", "retry_jitter"),
+			("land.retry_jitter = 1.1", "retry_jitter"),
+		):
+			with self.subTest(settings=settings):
+				_ = commit(self.repo, ".hillclimb/config.toml", settings)
+				output = self.land(fails=True)
+				self.assertIn("config.toml", output)
+				self.assertIn(expected, output)
+		self.assertIn("retry_jitter", self.land("--dry-run", fails=True))
+		self.assertEqual(git(self.remote, "show-ref"), base)
+		self.assertFalse(self.calls)
 
 	def test_dirty_work_and_invalid_targets_never_run_the_gate(self) -> None:
 		base = git(self.remote, "show-ref")
@@ -205,6 +240,7 @@ class LandingTests(unittest.TestCase):
 	def test_lock_serializes_worktrees_only_for_the_same_target(self) -> None:
 		other = self.root / "linked"
 		_ = git(self.repo, "worktree", "add", "-qb", "second", str(other), "trunk")
+		_ = (other / ".hillclimb/config.toml").write_text("[land]\nlock_timeout_seconds = 0.1")
 		second = commit(other, "second", "linked worktree")
 		wait = dedent(
 			"""\
@@ -232,7 +268,7 @@ class LandingTests(unittest.TestCase):
 					self.assertIsNone(process.poll())
 					self.assertLess(time.monotonic(), deadline)
 					time.sleep(0.02)
-				timeout = self.land(repo=other, setup="land.LOCK_TIMEOUT = 0.1", fails=True)
+				timeout = self.land(repo=other, fails=True)
 				self.assertIn("timed out", timeout)
 				self.assertEqual(len(self.calls), 1)
 				_ = self.land("--target", "batch/drafts", repo=other)
@@ -269,8 +305,9 @@ class LandingTests(unittest.TestCase):
 		self.assertNotEqual(original, landed)
 
 	def test_failed_reverification_preserves_the_competing_update(self) -> None:
+		_ = commit(self.repo, ".hillclimb/config.toml", "[land]\nretry_delays_seconds = [0]")
 		_ = self.competing_clone(reject_retry=True)
-		output = self.land(setup="land.RETRY_DELAYS = (0,)", fails=True)
+		output = self.land(fails=True)
 		self.assertIn("gate failed", output)
 		self.assertEqual(len(self.calls), 2)
 		other = git(self.root / "other", "rev-parse", "HEAD")
@@ -278,6 +315,7 @@ class LandingTests(unittest.TestCase):
 		self.assertEqual(self.calls[1][3], other)
 
 	def test_advance_inside_candidate_history_still_requires_a_new_gate(self) -> None:
+		_ = commit(self.repo, ".hillclimb/config.toml", "[land]\nretry_delays_seconds = [0]")
 		intermediate = commit(self.repo, "first", "one")
 		policy = dedent(
 			"""\
@@ -287,7 +325,7 @@ class LandingTests(unittest.TestCase):
 			"""
 		)
 		_ = commit(self.repo, ".hillclimb/scripts/gate.py", RECORD + policy)
-		self.assertIn("gate failed", self.land(setup="land.RETRY_DELAYS = (0,)", fails=True))
+		self.assertIn("gate failed", self.land(fails=True))
 		self.assertEqual(len(self.calls), 2)
 		self.assertEqual(git(self.remote, "rev-parse", "trunk"), intermediate)
 
@@ -298,11 +336,23 @@ class LandingTests(unittest.TestCase):
 		self.assertEqual(len(self.calls), 1)
 		self.assertNotIn("refs/heads/batch/drafts", git(self.remote, "show-ref"))
 
-	def test_repeated_races_stop_after_three_retries(self) -> None:
+	def test_empty_retry_schedule_preserves_the_competing_update(self) -> None:
+		_ = commit(self.repo, ".hillclimb/config.toml", "[land]\nretry_delays_seconds = []")
+		_ = self.competing_clone()
+		output = self.land(fails=True)
+		self.assertIn("retry limit", output)
+		self.assertNotIn("retrying", output)
+		self.assertEqual(len(self.calls), 1)
+		self.assertEqual(git(self.remote, "rev-parse", "trunk"), git(self.root / "other", "rev-parse", "HEAD"))
+
+	def test_repeated_races_follow_the_configured_schedule(self) -> None:
+		_ = commit(self.repo, ".hillclimb/config.toml", "[land]\nretry_delays_seconds = [0, 0.5]\nretry_jitter = 0")
 		_ = git(self.root, "clone", "-q", "origin.git", "other")
 		_ = commit(self.repo, ".hillclimb/scripts/gate.py", RECORD + ADVANCE)
-		output = self.land(setup="land.RETRY_DELAYS = (0,) * len(land.RETRY_DELAYS)", fails=True)
+		output = self.land(fails=True)
+		self.assertIn("retrying in 0.0s", output)
+		self.assertIn("retrying in 0.5s", output)
 		self.assertIn("retry limit", output)
-		self.assertEqual(len(self.calls), 4)
-		self.assertEqual(len({call[3] for call in self.calls}), 4)
+		self.assertEqual(len(self.calls), 3)
+		self.assertEqual(len({call[3] for call in self.calls}), 3)
 		self.assertEqual(git(self.remote, "rev-parse", "trunk"), git(self.root / "other", "rev-parse", "HEAD"))
