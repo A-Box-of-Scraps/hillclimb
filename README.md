@@ -48,6 +48,11 @@ You don't need our tools to try this. If you'd like a working starting point, ta
 We use Hillclimb to build Hillclimb. See [what we're working on](.hillclimb/board/BOARD.md) or
 [how we checked that another project could actually use it](.hillclimb/board/batches/0005-validate-hillclimb-v1.md).
 
+## For agents
+
+- [Install or upgrade Hillclimb](skills/install-hillclimb/SKILL.md)
+- [Work on a Hillclimb project](skills/use-hillclimb/SKILL.md)
+
 ---
 
 [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · A Box of Scraps

@@ -32,6 +32,10 @@ Give contributors the shared target, constraints, relevant evidence and boundari
 investigate independent questions in parallel. When two changes depend on one another, agree on the behavior at the
 boundary before either side relies on it.
 
+Follow the project's Git conventions. Otherwise, name each working branch after its document, keeping the number and
+dropping `.md`. For example, `hillclimb/batch/0001-offline-editing` can coordinate work from
+`hillclimb/issue/0001-recover-offline-drafts`. Issue and batch IDs are independent.
+
 Integrate one verified change at a time against the latest baseline for that target. If the baseline moves, check the
 candidate again. An intermediate state can be incomplete. It must still protect the properties we value.
 

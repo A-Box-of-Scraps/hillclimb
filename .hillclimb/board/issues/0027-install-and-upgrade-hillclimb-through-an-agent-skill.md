@@ -1,6 +1,6 @@
 # Install and upgrade Hillclimb through an agent skill
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -33,3 +33,11 @@ upgrade. Check the frontmatter and linked guidance.
 - [Upgrade guide](../../../docs/how-to/upgrade-hillclimb.md)
 - [Adoption retrospective](../batches/0008-adopt-hillclimb.md#retrospective)
 - Project owner discussion on explicit activation and project-specific onboarding.
+
+## Resolution
+
+The [installation skill](../../../skills/install-hillclimb/SKILL.md) is linked from the README and limits activation to
+explicit requests. We checked its frontmatter and upstream links and rehearsed the linked guides in disposable projects.
+The custom gate rejected an incomplete speech. The comparison exposed an overlapping change before patching. The upgrade
+from `5aed993` to `60088c3` preserved seven local files byte for byte, and both the gate and customized template still
+caught deliberate failures.

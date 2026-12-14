@@ -14,7 +14,7 @@ guidance: |
   Adapt the issue list as you learn. Agree on significant changes to the
   target with the responsible human. A rejected candidate can be revised
   and presented again. Keep completed batches at their original paths.
-  For a working branch, use hillclimb/batch/<batch-name>.
+  For a working branch, use hillclimb/batch/<filename-without-extension>.
 
 title:
   required: true

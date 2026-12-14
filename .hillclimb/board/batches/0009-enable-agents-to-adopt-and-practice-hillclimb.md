@@ -1,7 +1,9 @@
 # Enable agents to adopt and practice Hillclimb
 
-- Status: open
+- Status: accepted
 - Responsible: Titouan Réthoré
+- Accepted by: Titouan Réthoré
+- Accepted on: 2026-12-14
 
 ## Context
 
@@ -47,3 +49,36 @@ installer, additional skills or duplicated manual. Use GitHub `HEAD` links for o
 - [Human documentation](../../../docs/README.md)
 - [Adopt Hillclimb](0008-adopt-hillclimb.md)
 - Project owner discussion on the two skills, activation conditions and agent autonomy.
+
+## Resolution
+
+Titouan accepted the [installation skill](../../../skills/install-hillclimb/SKILL.md) and
+[working skill](../../../skills/use-hillclimb/SKILL.md). The README points to both. Our
+[project instructions](../../../AGENTS.md) now point directly to the working skill. The batch and issue templates both
+use the numbered document stem for branch names.
+
+In the disposable project, the custom gate rejected an incomplete speech and still caught the defect after an upgrade.
+Without the scripts, the restart check exposed the missing paragraph and the two-device exercise gave the human a reason
+to reject a batch despite passing issue checks.
+
+## Retrospective
+
+We nearly shipped instructions for adding a skill pointer to other projects without adding one to our own. The README
+helps someone who comes looking for Hillclimb. A fresh agent working on an unrelated task is much more likely to start
+with the project's instructions. A short link there closes that gap without maintaining another copy of the skill.
+
+Checking frontmatter and rehearsing the commands established that the instructions are usable. It didn't establish that
+an agent will select them at the right moment. In the next adoption trial, start a fresh session with an ordinary bug
+report and no mention of Hillclimb. Observe whether the agent finds the local policy, reproduces the failure and
+respects the user's limits on publishing. Then ask for an upgrade explicitly and check that it switches to the
+installation instructions.
+
+## Log
+
+### 2026-12-14
+
+Published the plan in `60088c3` and used the batch's numbered document stem for the working branch. The
+[README](../../../README.md#for-agents) links to the two standalone skills. Both have valid frontmatter and their GitHub
+documentation links resolve against the locally recorded upstream HEAD.
+
+Titouan requested the local skill pointer in `AGENTS.md` and accepted the batch after it was added.

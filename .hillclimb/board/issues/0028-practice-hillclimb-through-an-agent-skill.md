@@ -1,6 +1,6 @@
 # Practice Hillclimb through an agent skill
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -35,3 +35,11 @@ permission to publish nor let an agent accept a batch.
 - [Human attention](../../../docs/explanation/human-attention.md)
 - [Coordinate a batch](../../../docs/how-to/coordinate-a-batch.md)
 - Project owner discussion on agent initiative, delegation and numbered branch names.
+
+## Resolution
+
+The [working skill](../../../skills/use-hillclimb/SKILL.md) separates delegated issue work from human acceptance.
+Checked its frontmatter and links, and compared the two valid branch examples with the guide and both template sets.
+Replayed the [lost paragraph](../../../docs/tutorials/your-first-improvement.md) without installing Hillclimb. In the
+[batch exercise](../../../docs/tutorials/your-first-batch.md), both individual checks passed but a discarded copy
+returned. The skill calls for a human decision and keeps rejected work open.

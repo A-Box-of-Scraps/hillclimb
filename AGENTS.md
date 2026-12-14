@@ -3,6 +3,9 @@
 Hillclimb is a methodology for humans and AI agents to work together on projects where results can be checked quickly
 and reliably.
 
+We use Hillclimb to build Hillclimb. Project knowledge and work records live in `.hillclimb/`. Use the
+[use-hillclimb](skills/use-hillclimb/SKILL.md) skill when working on this project.
+
 ## Project Structure
 
 Here is an overview of the project:
