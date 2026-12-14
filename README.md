@@ -4,10 +4,11 @@ One verified improvement at a time.
 
 ## What is that?
 
-Hillclimb is a way for humans and AI agents to work together on projects where results can be checked quickly and
-reliably.
+Hillclimb is a methodology for humans and AI agents to work together on projects where results can be checked quickly
+and reliably.
 
-Say you're building a notes app. Before asking an agent to implement offline storage, try answering this question:
+Say you're building a new _(and super cool)_ notes app. Before asking an agent to implement offline storage, try
+answering this question:
 
 **If I write a draft, quit the app and reopen it offline, is my text still there?**
 
@@ -22,8 +23,10 @@ Say you're building a notes app. Before asking an agent to implement offline sto
 
 Each verified result becomes the baseline for the next improvement.
 
-We use Hillclimb to build Hillclimb. Browse [our batches](.hillclimb/board/batches/) or explore the
-[templates and scripts](hillclimb/) we use in this repository.
+**We use Hillclimb to build Hillclimb.**
+
+Browse [our batches](.hillclimb/board/batches/) or explore the [templates and scripts](hillclimb/) we use in this
+repository.
 
 ## License
 
