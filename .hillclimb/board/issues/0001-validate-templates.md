@@ -1,6 +1,6 @@
 # Catch template mistakes before using them
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -35,3 +35,10 @@ Add a valid seventh template and confirm it is discovered without code changes.
 - [Project template](../../../hillclimb/templates/project.yaml) defines a required document.
 - [Batch template](../../../hillclimb/templates/batch.yaml) exercises conditional fields and typed links.
 - Project owner discussion on template validation: strict specifications, permissive documents.
+
+## Resolution
+
+Both commands load the same templates. The safe YAML reader rejects duplicate
+keys, and the schema checks field types, conditions, defaults and link targets.
+The test suite rejected eight invalid templates and discovered a seventh valid
+template without a registry change.

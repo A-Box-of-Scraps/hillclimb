@@ -3,3 +3,12 @@ python = "3.15.2"
 uv = "0.13.12"
 ruff = "0.17.6"
 "pypi:basedpyright" = "1.40.2"
+
+[tasks.check]
+description = "Check formatting, lint, types and the document workflow"
+run = [
+    "ruff format --check .",
+    "ruff check .",
+    "uv run --with-requirements hillclimb/scripts/validate.py basedpyright",
+    "uv run --with-requirements hillclimb/scripts/validate.py python -m unittest discover -s tests",
+]

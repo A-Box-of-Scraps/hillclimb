@@ -1,6 +1,6 @@
 # Detect broken references and conflicting document identities
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -40,3 +40,10 @@ supersession link, observe the failure, then add the reciprocal link and recheck
 - [Batch template](../../../hillclimb/templates/batch.yaml)
 - [Decision template](../../../hillclimb/templates/decision.yaml)
 - Project owner discussion on independent ID allocation and reciprocal links.
+
+## Resolution
+
+The validator checks local references, collection IDs, typed links and
+reciprocal decision links. Tests rejected duplicate IDs, wrong document
+types and one-way supersession. Breaking a batch link in the demonstration
+reported the missing file, and restoring it returned the error count to zero.

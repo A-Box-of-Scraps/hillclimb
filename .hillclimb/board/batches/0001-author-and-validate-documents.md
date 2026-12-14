@@ -1,6 +1,7 @@
 # Author and validate Hillclimb documents
 
 - Status: open
+- Responsible: Titouan Réthoré
 
 ## Context
 
@@ -60,3 +61,18 @@ the active project. Board generation and Git integration are separate work.
 - [Project purpose and boundaries](../../research/PROJECT.md)
 - [Document templates](../../../hillclimb/templates/)
 - Project owner discussion on bootstrapping Hillclimb through its own verification loop.
+
+## Log
+
+### 2026-12-14
+
+Ran the combined scenario in a disposable copy of the project. The initial
+seven documents passed. A new issue exposed five empty sections, then passed
+after completion. Marking it resolved without evidence required a Resolution.
+
+Adding Evidence to the issue template affected both existing documents and
+new skeletons. Breaking and restoring a batch link reproduced and cleared
+the diagnostic. Validation left the files unchanged.
+
+`mise run check` runs formatting, lint, type checks and the isolated CLI tests.
+The batch is ready for human review.

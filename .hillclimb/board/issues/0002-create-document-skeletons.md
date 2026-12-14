@@ -1,6 +1,6 @@
 # Create a Markdown skeleton from a template
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -43,3 +43,10 @@ must fail without changing existing files.
 - [Issue template](../../../hillclimb/templates/issue.yaml)
 - [Research template](../../../hillclimb/templates/research.yaml)
 - Project owner discussion on document creation and sequential naming.
+
+## Resolution
+
+[new.py](../../../hillclimb/scripts/new.py) creates skeletons from the shared
+rules. With issues 0001 and 0005 present, the next issue was 0006 with only
+the open status and five required sections. Tests also covered nested notes,
+fixed paths, conflicting IDs, directory escapes and overwrite protection.

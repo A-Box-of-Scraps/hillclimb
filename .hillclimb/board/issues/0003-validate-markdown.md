@@ -1,6 +1,6 @@
 # Detect incomplete documents without restricting extra content
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -49,3 +49,11 @@ calendar date. Compare file contents before and after each run.
 - [Issue template](../../../hillclimb/templates/issue.yaml)
 - [Batch template](../../../hillclimb/templates/batch.yaml)
 - Project owner discussion on Markdown structure and read-only validation.
+
+## Resolution
+
+[validate.py](../../../hillclimb/scripts/validate.py) checks parsed Markdown
+against the templates. Tests rejected empty sections, headings inside examples,
+invalid dates and missing conditional fields. Reordered sections and additional
+headings passed. Repository files were identical before and after each check
+in the batch demonstration.
