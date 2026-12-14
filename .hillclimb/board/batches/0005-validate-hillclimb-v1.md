@@ -1,7 +1,9 @@
 # Validate Hillclimb V1
 
-- Status: open
+- Status: accepted
 - Responsible: Titouan Réthoré
+- Accepted by: Titouan Réthoré
+- Accepted on: 2026-12-14
 
 ## Context
 
@@ -51,6 +53,17 @@ skills, an installation CLI or a configuration system.
 - [Integration retrospective](0004-land-verified-candidates.md)
 - [Installed revision](../../metadata.yaml)
 
+## Resolution
+
+Both installation paths rejected the incomplete prime table and delivered
+the corrected result to a fresh clone. The upgrade preserved the consumer's
+custom gate, issue template and four Markdown documents byte for byte.
+The self-hosted audit found only the intended project gate customization.
+
+All seven checks passed on `32b7c5c`, including 34 tests. The
+[consumer regression test](../../../tests/test_consumer.py) keeps the fresh
+installation workflow in the gate.
+
 ## Retrospective
 
 ### What the five batches demonstrated
@@ -82,3 +95,5 @@ separate local bare remotes. In both cases the corrected issue and batch
 commits matched the gate output and the delivered result passed in a new
 clone. The fresh workflow now runs in the regular test suite. The historical
 upgrade remains a manual trial so the suite does not require full Git history.
+
+Titouan Réthoré accepted Batch 0005 for integration into `main`.
