@@ -2,18 +2,33 @@
 python = "3.15.2"
 uv = "0.13.12"
 ruff = "0.17.6"
+dprint = "0.66.1"
 "pypi:basedpyright" = "1.40.2"
 
 [tasks.setup]
 description = "Prepare the local Python environment for editors and tests"
 run = [
-    "test -f .venv/pyvenv.cfg || uv venv .venv",
-    """uv pip install --python .venv \
+  "test -f .venv/pyvenv.cfg || uv venv .venv",
+  """uv pip install --python .venv \
         -r hillclimb/scripts/new.py \
         -r hillclimb/scripts/validate.py \
         -r hillclimb/scripts/board.py \
         -r hillclimb/scripts/land.py""",
 ]
+
+[tasks.fmt]
+description = "Format Python, Markdown and mise.toml"
+run = ["ruff format .", "dprint fmt", "mise fmt"]
+
+[tasks."fmt:check"]
+description = "Check Python, Markdown and mise.toml formatting without writing files"
+run = """
+status=0
+ruff format --check . || status=1
+dprint check || status=1
+mise fmt --check || status=1
+exit "$status"
+"""
 
 [tasks.check]
 description = "Verify the current candidate against the project gate"

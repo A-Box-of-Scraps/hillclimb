@@ -10,7 +10,7 @@ from checks import Gate, run
 
 def verify(gate: Gate) -> None:
 	_ = gate.check("Documents and board", ["uv", "run", ".hillclimb/scripts/validate.py"])
-	_ = gate.check("Formatting", ["mise", "exec", "--", "ruff", "format", "--check", "."])
+	_ = gate.check("Formatting", ["mise", "run", "fmt:check"])
 	_ = gate.check("Lint", ["mise", "exec", "--", "ruff", "check", "."])
 
 	# Only type checking and the test suite need the development environment.
@@ -31,6 +31,7 @@ if __name__ == "__main__":
 			"hillclimb",
 			"tests",
 			"mise.toml",
+			"dprint.json",
 			"ruff.toml",
 			"pyrightconfig.json",
 			".hillclimb/pyrightconfig.json",
