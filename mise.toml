@@ -5,6 +5,10 @@ ruff = "0.17.6"
 dprint = "0.66.1"
 "pypi:basedpyright" = "1.40.2"
 
+[settings]
+task.output = "interleave"
+task.quiet = true
+
 [tasks.setup]
 description = "Prepare the local Python environment for editors and tests"
 run = [

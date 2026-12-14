@@ -28,6 +28,10 @@ Each verified result becomes the baseline for the next improvement.
 Browse [our batches](.hillclimb/board/batches/) or explore the [templates and scripts](hillclimb/) we use in this
 repository.
 
+## Changelog
+
+All notable changes to this project are documented [HERE](CHANGELOG.md)!
+
 ## License
 
 Licensed under the [MIT License](LICENSE) by A Box of Scraps.
