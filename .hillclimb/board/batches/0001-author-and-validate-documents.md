@@ -1,7 +1,9 @@
 # Author and validate Hillclimb documents
 
-- Status: open
+- Status: accepted
 - Responsible: Titouan Réthoré
+- Accepted by: Titouan Réthoré
+- Accepted on: 2026-12-14
 
 ## Context
 
@@ -62,6 +64,27 @@ the active project. Board generation and Git integration are separate work.
 - [Document templates](../../../hillclimb/templates/)
 - Project owner discussion on bootstrapping Hillclimb through its own verification loop.
 
+## Resolution
+
+Contributors can now create a Markdown skeleton with `new.py` and check it
+with `validate.py`. Both commands read the same templates. In the combined
+trial, adding one required section to YAML changed both the generated skeleton
+and the diagnostics for existing issues without a Python edit.
+
+All seven project documents passed validation after the trial. Ruff,
+BasedPyright and all 11 automated tests passed on the accepted revision,
+`21f4546`.
+
+## Retrospective
+
+The original type check passed inside a temporary uv environment while Zed
+reported missing imports. We had verified the scripts but missed the editor
+workflow contributors use to change them.
+
+`mise run setup` now builds a local environment from the scripts' inline
+dependencies. The editor and `mise run check` share it. For future tooling
+changes, test the contributor's entry point as well as the automated check.
+
 ## Log
 
 ### 2026-12-14
@@ -76,3 +99,6 @@ the diagnostic. Validation left the files unchanged.
 
 `mise run check` runs formatting, lint, type checks and the isolated CLI tests.
 The batch is ready for human review.
+
+After the editor setup and nesting changes, Titouan Réthoré approved the
+batch. We reran the checks and fast-forwarded `main` to `21f4546`.
