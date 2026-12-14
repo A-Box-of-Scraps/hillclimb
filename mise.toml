@@ -8,7 +8,7 @@ ruff = "0.17.6"
 description = "Prepare the local Python environment for editors and tests"
 run = [
     "test -f .venv/pyvenv.cfg || uv venv .venv",
-    "uv pip install --python .venv -r hillclimb/scripts/new.py -r hillclimb/scripts/validate.py",
+    "uv pip install --python .venv -r hillclimb/scripts/new.py -r hillclimb/scripts/validate.py -r hillclimb/scripts/board.py",
 ]
 
 [tasks.check]

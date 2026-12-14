@@ -8,6 +8,7 @@ from functools import cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
+from typing import override
 
 SOURCE = Path(__file__).resolve().parents[1] / "hillclimb"
 
@@ -62,7 +63,7 @@ Project owner discussion.
 """
 
 
-class DocumentTests(unittest.TestCase):
+class WorkspaceTests(unittest.TestCase):
 	@cached_property
 	def root(self) -> Path:
 		workspace = self.enterContext(TemporaryDirectory())
@@ -90,6 +91,8 @@ class DocumentTests(unittest.TestCase):
 		self.assertEqual(result.returncode != 0, fails, output)
 		return output
 
+
+class DocumentTests(WorkspaceTests):
 	def test_strict_template_errors(self) -> None:
 		cases = [
 			("name: [", "test.yaml"),
@@ -242,6 +245,7 @@ class DocumentTests(unittest.TestCase):
 		self.assertIn("1 issue link", self.cli("validate.py", fails=True))
 		batch = batch.replace("../../research/PROJECT.md", "../issues/0001-test.md")
 		_ = path.write_text(batch)
+		_ = self.cli("board.py")
 		_ = self.cli("validate.py")
 		batch = batch.replace("open", "accepted\n- Accepted on: 2026-02-29")
 		_ = path.write_text(batch)
@@ -250,6 +254,7 @@ class DocumentTests(unittest.TestCase):
 			self.assertIn(key, result)
 		batch = batch.replace("2026-02-29", "2026-03-01\n- Responsible: Sam\n- Accepted by: Sam")
 		_ = path.write_text(batch + "\n## Resolution\nVerified\n\n## Retrospective\nNo changes needed.\n")
+		_ = self.cli("board.py")
 		_ = self.cli("validate.py")
 
 	def test_ids_and_local_links(self) -> None:
@@ -289,3 +294,127 @@ class DocumentTests(unittest.TestCase):
 		_ = self.cli("validate.py")
 		_ = new.write_text(DECISION)
 		self.assertIn("Supersedes", self.cli("validate.py", fails=True))
+
+
+class BoardTests(WorkspaceTests):
+	@override
+	def setUp(self) -> None:
+		_ = self.write("board/issues/0001-test.md", ISSUE)
+
+	def batch(self, number: int, title: str, status: str = "open", owner: str = "") -> Path:
+		text = f"# {title}\n\n- Status: {status}\n"
+		if owner:
+			text += f"- Responsible: {owner}\n"
+		if status == "accepted":
+			text += "- Accepted by: Sam\n- Accepted on: 2026-03-16\n"
+		text += dedent(
+			"""
+			## Context
+			Coordinate recovery work.
+
+			## Baseline
+			Drafts disappear.
+
+			## Target
+			Drafts survive restarts.
+
+			## Acceptance criteria
+			The exact text returns.
+
+			## Verification
+			Compare before and after restart.
+
+			## Issues
+			- [Test](../issues/0001-test.md)
+
+			## References
+			Project discussion.
+			"""
+		)
+		if status in {"accepted", "cancelled"}:
+			text += "\n## Resolution\nWork concluded.\n"
+		if status == "accepted":
+			text += "\n## Retrospective\nNo further changes.\n"
+		return self.write(f"board/batches/{number:04d}-batch.md", text)
+
+	def test_board_groups_and_orders_active_batches(self) -> None:
+		_ = self.batch(10000, "Last", owner="Zoë")
+		_ = self.batch(8, "Interrupted writes", "blocked", "Zoë")
+		_ = self.batch(7, "Sync", owner="Ali")
+		_ = self.batch(4, "Waiting", "blocked")
+		_ = self.batch(3, "Finished", "accepted", "Sam")
+		_ = self.batch(2, "Dropped", "cancelled")
+		_ = self.batch(1, "Offline drafts")
+		_ = self.cli("board.py")
+		board = self.root / "board/BOARD.md"
+		expected = dedent(
+			"""\
+			# Board
+
+			## Available
+
+			- [0001 - Offline drafts](batches/0001-batch.md)
+			- [0004 - Waiting](batches/0004-batch.md) **Blocked**
+
+			## Assigned
+
+			### Ali
+
+			- [0007 - Sync](batches/0007-batch.md)
+
+			### Zoë
+
+			- [0008 - Interrupted writes](batches/0008-batch.md) **Blocked**
+			- [10000 - Last](batches/10000-batch.md)
+			"""
+		)
+		self.assertEqual(board.read_bytes(), expected.encode())
+		_ = self.cli("board.py")
+		self.assertEqual(board.read_bytes(), expected.encode())
+		_ = self.cli("validate.py")
+
+	def test_board_freshness_is_read_only(self) -> None:
+		board = self.root / "board/BOARD.md"
+		_ = self.cli("validate.py")
+		self.assertFalse(board.exists())
+		_ = self.batch(1, "Drafts")
+		self.assertIn("board.py", self.cli("validate.py", fails=True))
+		self.assertFalse(board.exists())
+		_ = self.cli("board.py")
+		initial = board.read_bytes()
+		batch = self.batch(1, "Drafts", owner="Sam")
+		source = batch.read_bytes()
+		_ = self.cli("validate.py", self.root / "board/issues/0001-test.md")
+		self.assertIn("BOARD.md", self.cli("validate.py", fails=True))
+		self.assertIn("outdated", self.cli("validate.py", board, fails=True))
+		self.assertEqual(board.read_bytes(), initial)
+		_ = self.cli("board.py")
+		self.assertEqual(batch.read_bytes(), source)
+		self.assertIn("### Sam", board.read_text())
+		_ = self.cli("validate.py")
+		_ = self.batch(1, "Drafts", "cancelled", "Sam")
+		self.assertIn("board.py", self.cli("validate.py", fails=True))
+		_ = self.cli("board.py")
+		self.assertEqual(board.read_text(), "# Board\n\n## Available\n\n## Assigned\n")
+		_ = self.cli("validate.py")
+
+	def test_manual_board_changes_require_regeneration(self) -> None:
+		_ = self.batch(1, "Edit [drafts]")
+		_ = self.cli("board.py")
+		board = self.root / "board/BOARD.md"
+		original = board.read_bytes()
+		self.assertIn(r"[0001 - Edit \[drafts\]](batches/0001-batch.md)", board.read_text())
+		_ = board.write_text("# Manual board\n")
+		self.assertIn("board.py", self.cli("validate.py", board, fails=True))
+		self.assertEqual(board.read_text(), "# Manual board\n")
+		_ = self.cli("board.py")
+		self.assertEqual(board.read_bytes(), original)
+
+	def test_invalid_batch_preserves_last_good_board(self) -> None:
+		_ = self.batch(1, "Drafts")
+		_ = self.cli("board.py")
+		board = self.root / "board/BOARD.md"
+		original = board.read_bytes()
+		_ = self.batch(1, "Drafts", "unknown")
+		self.assertIn("Status", self.cli("board.py", fails=True))
+		self.assertEqual(board.read_bytes(), original)
