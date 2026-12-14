@@ -36,13 +36,17 @@ def git(*args: str, optional: bool = False) -> str:
 	return result.stdout.removesuffix("\n")
 
 
+def default_branch() -> str:
+	default = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", optional=True)
+	if not default.startswith("refs/remotes/origin/"):
+		raise ValueError("no recorded default branch for origin; provide --target <branch>")
+	return default.removeprefix("refs/remotes/origin/")
+
+
 def resolve_target(target: str | None) -> tuple[str, str]:
 	if target is None:
-		default = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", optional=True)
-		if not default:
-			raise ValueError("no recorded default branch for origin; provide --target <branch>")
-		target = default.removeprefix("refs/remotes/origin/")
-		refs = (default,)
+		target = default_branch()
+		refs = (f"refs/remotes/origin/{target}",)
 	elif target == "HEAD" or target.startswith(("refs/", "origin/")):
 		refs = (target,)
 	else:
