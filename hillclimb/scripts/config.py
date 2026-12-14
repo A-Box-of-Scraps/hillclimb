@@ -14,6 +14,30 @@ class LandConfig:
 	retry_jitter: float = 0.2
 
 
+@dataclass(frozen=True)
+class GitConfig:
+	remote: str = "origin"
+	target: str | None = None
+
+
+@dataclass(frozen=True)
+class Config:
+	git: GitConfig = GitConfig()
+	land: LandConfig = LandConfig()
+
+
+def parse_git(settings: dict[str, object]) -> GitConfig:
+	remote = settings.pop("remote", GitConfig().remote)
+	if not isinstance(remote, str) or not remote or remote.startswith(("-", "/")) or remote.strip() != remote:
+		raise ValueError("git.remote: expected a Git remote name")
+	target = settings.pop("target", None)
+	if target is not None and (not isinstance(target, str) or not target or target.strip() != target):
+		raise ValueError("git.target: expected a short branch name")
+	if settings:
+		raise ValueError(f"unknown setting: git.{next(iter(settings))}")
+	return GitConfig(remote, target)
+
+
 def number(key: str, value: object) -> float:
 	if isinstance(value, bool) or not isinstance(value, (int, float)):
 		raise TypeError(f"{key}: expected a number")
@@ -47,17 +71,22 @@ def parse_land(settings: dict[str, object]) -> LandConfig:
 	return LandConfig(timeout, schedule, jitter)
 
 
-def load_land_config(path: Path) -> LandConfig:
+def table(config: dict[str, object], key: str) -> dict[str, object]:
+	value = config.pop(key, {})
+	if not isinstance(value, dict):
+		raise TypeError(f"{key}: expected a table")
+	return cast(dict[str, object], value)
+
+
+def load_config(path: Path) -> Config:
 	try:
 		with path.open("rb") as file:
 			config: dict[str, object] = tomllib.load(file)
-		land = config.pop("land", {})
+		settings = Config(git=parse_git(table(config, "git")), land=parse_land(table(config, "land")))
 		if config:
 			raise ValueError(f"unknown setting: {next(iter(config))}")
-		if not isinstance(land, dict):
-			raise TypeError("land: expected a table")
-		return parse_land(cast(dict[str, object], land))
+		return settings
 	except FileNotFoundError:
-		return LandConfig()
+		return Config()
 	except (TypeError, ValueError) as exc:
 		raise ValueError(f"{path}: {exc}") from exc

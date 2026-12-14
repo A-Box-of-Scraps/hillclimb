@@ -6,6 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from config import Config, GitConfig, load_config
+
 REPOSITORY = Path(__file__).resolve().parents[2]
 
 
@@ -18,6 +20,7 @@ class Context:
 	target_commit: str
 	changed_files: frozenset[str]
 	dirty: bool
+	remote: str
 
 
 def git(*args: str, optional: bool = False) -> str:
@@ -36,23 +39,47 @@ def git(*args: str, optional: bool = False) -> str:
 	return result.stdout.removesuffix("\n")
 
 
-def default_branch() -> str:
-	default = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", optional=True)
-	if not default.startswith("refs/remotes/origin/"):
-		raise ValueError("no recorded default branch for origin; provide --target <branch>")
-	return default.removeprefix("refs/remotes/origin/")
+def check_branch(remote: str, branch: str) -> None:
+	if branch.startswith(("refs/", f"{remote}/", "origin/")) or git("check-ref-format", "--branch", branch) != branch:
+		raise ValueError("use a short branch name, not a remote, revision or refspec")
 
 
-def resolve_target(target: str | None) -> tuple[str, str]:
+def project_config() -> Config:
+	path = REPOSITORY / ".hillclimb/config.toml"
+	config = load_config(path)
+	try:
+		_ = git("check-ref-format", f"refs/remotes/{config.git.remote}/HEAD")
+	except ValueError as exc:
+		raise ValueError(f"{path}: git.remote: invalid remote name") from exc
+	if config.git.target is not None:
+		try:
+			check_branch(config.git.remote, config.git.target)
+		except ValueError as exc:
+			raise ValueError(f"{path}: git.target: {exc}") from exc
+	return config
+
+
+def default_branch(settings: GitConfig) -> str:
+	if settings.target is not None:
+		return settings.target
+	prefix = f"refs/remotes/{settings.remote}/"
+	default = git("symbolic-ref", "--quiet", prefix + "HEAD", optional=True)
+	if not default.startswith(prefix):
+		raise ValueError(f"no recorded default branch for {settings.remote}; provide --target <branch>")
+	return default.removeprefix(prefix)
+
+
+def resolve_target(target: str | None, settings: GitConfig) -> tuple[str, str]:
+	remote = settings.remote
 	if target is None:
-		target = default_branch()
-		refs = (f"refs/remotes/origin/{target}",)
-	elif target == "HEAD" or target.startswith(("refs/", "origin/")):
+		target = default_branch(settings)
+		refs = (f"refs/remotes/{remote}/{target}",)
+	elif target == "HEAD" or target.startswith(("refs/", f"{remote}/", "origin/")):
 		refs = (target,)
 	else:
 		# Prefer the fetched baseline over a stale local branch, without
 		# fetching or moving refs during a development check.
-		refs = (f"refs/remotes/origin/{target}", f"refs/heads/{target}", target)
+		refs = (f"refs/remotes/{remote}/{target}", f"refs/heads/{target}", target)
 
 	for ref in refs:
 		commit = git("rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}", optional=True)
@@ -62,7 +89,8 @@ def resolve_target(target: str | None) -> tuple[str, str]:
 
 
 def inspect_candidate(target: str | None) -> Context:
-	target, baseline = resolve_target(target)
+	settings = project_config().git
+	target, baseline = resolve_target(target, settings)
 	source = git("branch", "--show-current") or "HEAD"
 	candidate = git("rev-parse", "--verify", "HEAD")
 	diff = git("diff", "--name-only", "-z", "--no-renames", baseline, candidate, "--")
@@ -71,7 +99,7 @@ def inspect_candidate(target: str | None) -> Context:
 	# Disabling rename detection keeps both the old and new paths visible.
 	changed = {path for path in diff.split("\0") if path}
 	changed.update(record[3:] for record in status.split("\0") if record)
-	return Context(REPOSITORY, source, target, candidate, baseline, frozenset(changed), bool(status))
+	return Context(REPOSITORY, source, target, candidate, baseline, frozenset(changed), bool(status), settings.remote)
 
 
 class Gate:
@@ -103,8 +131,9 @@ class Gate:
 def show_context(context: Context, review_paths: tuple[str, ...]) -> None:
 	state = " + uncommitted changes" if context.dirty else ""
 	print(f"Candidate: {context.source} {context.candidate_commit}{state}")
+	print(f"Remote:    {context.remote}")
 	print(f"Target:    {context.target} {context.target_commit}")
-	watched = (".hillclimb/scripts", ".hillclimb/templates", *review_paths)
+	watched = (".hillclimb/config.toml", ".hillclimb/scripts", ".hillclimb/templates", *review_paths)
 	changes = [path for path in context.changed_files if any(Path(path).is_relative_to(root) for root in watched)]
 	if changes:
 		print("Review verification changes:")
@@ -118,7 +147,7 @@ class Arguments(argparse.Namespace):
 
 def run(verify: Callable[[Gate], None], *, review_paths: tuple[str, ...] = ()) -> None:
 	parser = argparse.ArgumentParser(description="Run the project gate against a locally known Git target.")
-	_ = parser.add_argument("--target", help="branch or revision (default: origin/HEAD)")
+	_ = parser.add_argument("--target", help="branch or revision (default: git.target or the remote HEAD)")
 	args = parser.parse_args(namespace=Arguments())
 	try:
 		context = inspect_candidate(args.target)

@@ -97,6 +97,38 @@ class GateTests(unittest.TestCase):
 		self.assertIn(f"HEAD trunk {candidate} {base}", self.run_gate())
 		self.assertEqual(self.git("status", "--porcelain"), "")
 
+	def test_git_settings_choose_the_remote_baseline_without_fetching(self) -> None:
+		_ = self.gate.write_text(
+			dedent(
+				"""\
+				from checks import run
+
+				def verify(gate):
+					context = gate.context
+					print(context.remote, context.target, context.target_commit)
+
+				run(verify)
+				"""
+			)
+		)
+		base = self.repository()
+		config = self.root / ".hillclimb/config.toml"
+		_ = config.write_text('[git]\nremote = "upstream"\n')
+		upstream = self.commit("Track upstream")
+		_ = self.git("update-ref", "refs/remotes/upstream/trunk", upstream)
+		_ = self.git("symbolic-ref", "refs/remotes/upstream/HEAD", "refs/remotes/upstream/trunk")
+		_ = self.git("update-ref", "refs/remotes/upstream/release/v1", base)
+		output = self.run_gate()
+		self.assertIn(f"upstream trunk {upstream}", output)
+		self.assertIn(".hillclimb/config.toml", self.run_gate("--target", "release/v1"))
+		_ = config.write_text('[git]\nremote = "upstream"\ntarget = "release/v1"\n')
+		self.assertIn(f"upstream release/v1 {base}", self.run_gate())
+		self.assertIn(f"upstream trunk {upstream}", self.run_gate("--target", "trunk"))
+		self.assertIn(f"upstream HEAD {upstream}", self.run_gate("--target", "HEAD"))
+		_ = self.git("branch", "release/v1", upstream)
+		_ = self.git("update-ref", "-d", "refs/remotes/upstream/release/v1")
+		self.assertIn("release/v1", self.run_gate(fails=True))
+
 	def test_missing_target_stops_before_checks(self) -> None:
 		_ = self.gate.write_text("from checks import run\nrun(lambda gate: print('started checks'))\n")
 		_ = self.repository()

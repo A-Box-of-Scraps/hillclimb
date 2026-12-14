@@ -1,5 +1,13 @@
-# Copy this file to .hillclimb/config.toml to customize landing.
+# Copy this file to .hillclimb/config.toml to customize verification and landing.
 # All settings are optional. The values below are the defaults.
+
+[git]
+# Name of a Git remote configured in the local repository, not a URL.
+remote = "origin"
+
+# Short branch name. Omit to use the remote's recorded default branch.
+# Passing --target to gate.py or land.py overrides this setting.
+# target = "main"
 
 [land]
 # Seconds to wait for another worktree to release the target branch lock.

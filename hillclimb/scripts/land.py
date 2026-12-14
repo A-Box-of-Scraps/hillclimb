@@ -3,8 +3,9 @@
 # dependencies = ["filelock>=4.5"]
 # ///
 
-"""Fast-forward an existing branch on origin to a verified commit.
+"""Fast-forward an existing remote branch to a verified commit.
 
+Set remote and target in [git] to override origin and its default branch.
 Configure lock_timeout_seconds, retry_delays_seconds and retry_jitter in the
 optional [land] table of .hillclimb/config.toml. Each delay permits one retry
 after a competing advance. Use [] to disable retries and 0 to disable jitter.
@@ -18,9 +19,10 @@ import time
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+from typing import override
 
-from checks import REPOSITORY, default_branch, git
-from config import LandConfig, load_land_config
+from checks import REPOSITORY, check_branch, default_branch, git, project_config
+from config import Config, GitConfig
 from filelock import FileLock, Timeout
 
 
@@ -44,16 +46,33 @@ class Candidate:
 				raise ValueError(f"unfinished Git operation ({state}); finish or abort it before landing")
 
 
-def remote_tip(target: str) -> str:
-	result = git("ls-remote", "--refs", "origin", f"refs/heads/{target}")
+@dataclass(frozen=True)
+class Destination:
+	remote: str
+	branch: str
+
+	@override
+	def __str__(self) -> str:
+		return f"{self.remote}/{self.branch}"
+
+
+def remote_tip(target: Destination) -> str:
+	result = git("ls-remote", "--refs", target.remote, f"refs/heads/{target.branch}")
 	if not result:
-		raise ValueError(f"origin/{target} does not exist")
+		raise ValueError(f"{target} does not exist")
 	return result.split()[0]
 
 
-def fetch(target: str) -> str:
-	tracking = f"refs/remotes/origin/{target}"
-	_ = git("fetch", "--no-tags", "--no-recurse-submodules", "--refmap=", "origin", f"refs/heads/{target}:{tracking}")
+def fetch(target: Destination) -> str:
+	tracking = f"refs/remotes/{target}"
+	_ = git(
+		"fetch",
+		"--no-tags",
+		"--no-recurse-submodules",
+		"--refmap=",
+		target.remote,
+		f"refs/heads/{target.branch}:{tracking}",
+	)
 	return git("rev-parse", "--verify", tracking)
 
 
@@ -64,10 +83,10 @@ def common_base(first: str, second: str) -> str:
 	return base
 
 
-def inspect(candidate: Candidate, target: str) -> None:
+def inspect(candidate: Candidate, target: Destination) -> None:
 	tip = remote_tip(target)
 	print(f"Source: {candidate.branch or 'HEAD'} {candidate.commit}")
-	print(f"Target: origin/{target} {tip}")
+	print(f"Target: {target} {tip}")
 	print("Dry run: no rebase, gate or push", flush=True)
 	candidate.check()
 	print("Working tree: clean")
@@ -83,10 +102,10 @@ def inspect(candidate: Candidate, target: str) -> None:
 		print("Rebase required")
 
 
-def rebase(candidate: Candidate, target: str, baseline: str) -> Candidate:
-	if candidate.branch == target:
+def rebase(candidate: Candidate, target: Destination, baseline: str, settings: GitConfig) -> Candidate:
+	if candidate.branch == target.branch:
 		raise ValueError("refusing to rebase the local target branch; use a separate working branch")
-	print(f"Rebasing onto origin/{target} ({baseline})", flush=True)
+	print(f"Rebasing onto {target} ({baseline})", flush=True)
 	result = subprocess.run(
 		[
 			"git",
@@ -108,24 +127,28 @@ def rebase(candidate: Candidate, target: str, baseline: str) -> Candidate:
 	rebased = Candidate.current()
 	if rebased.branch != candidate.branch or common_base(rebased.commit, baseline) != baseline:
 		raise ValueError("rebase did not produce the expected branch and ancestry")
+	# The gate reads configuration from the rebased tree. Never let it
+	# verify against a different remote than the one we will push to.
+	if project_config().git != settings:
+		raise ValueError("Git settings changed during rebase; review .hillclimb/config.toml and retry")
 	return rebased
 
 
-def verify(candidate: Candidate, target: str) -> None:
+def verify(candidate: Candidate, target: Destination) -> None:
 	candidate.check()
 	gate = REPOSITORY / ".hillclimb/scripts/gate.py"
-	result = subprocess.run(["uv", "run", str(gate), "--target", target], cwd=REPOSITORY, check=False)
+	result = subprocess.run(["uv", "run", str(gate), "--target", target.branch], cwd=REPOSITORY, check=False)
 	if result.returncode:
 		raise ValueError(f"gate failed (exit {result.returncode}); not pushing")
 	candidate.check()
 
 
-def push(candidate: Candidate, target: str, baseline: str) -> bool:
+def push(candidate: Candidate, target: Destination, baseline: str) -> bool:
 	# Enforce fast-forward ancestry locally. An exact lease also rejects a ref
 	# deleted, rewound or advanced to an intermediate commit during the gate.
 	if common_base(candidate.commit, baseline) != baseline:
 		raise ValueError("refusing a non-fast-forward push")
-	ref = f"refs/heads/{target}"
+	ref = f"refs/heads/{target.branch}"
 	result = subprocess.run(
 		[
 			"git",
@@ -134,7 +157,7 @@ def push(candidate: Candidate, target: str, baseline: str) -> bool:
 			"--no-follow-tags",
 			"--no-recurse-submodules",
 			f"--force-with-lease={ref}:{baseline}",
-			"origin",
+			target.remote,
 			f"{candidate.commit}:{ref}",
 		],
 		cwd=REPOSITORY,
@@ -144,7 +167,7 @@ def push(candidate: Candidate, target: str, baseline: str) -> bool:
 		check=False,
 	)
 	if result.returncode == 0:
-		print(f"Landed {candidate.commit} on origin/{target}")
+		print(f"Landed {candidate.commit} on {target}")
 		return True
 
 	# A transport failure or a policy rejection is not evidence of a race.
@@ -155,11 +178,15 @@ def push(candidate: Candidate, target: str, baseline: str) -> bool:
 	raise ValueError(f"push failed: {result.stderr.strip()}\n{result.stdout.strip()}")
 
 
-def land(candidate: Candidate, target: str, config: LandConfig) -> None:
+def land(candidate: Candidate, target: Destination, config: Config) -> None:
 	common_dir = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
-	key = sha256(target.encode()).hexdigest()
-	lock = FileLock(common_dir / f"hillclimb-{key}.lock", timeout=config.lock_timeout_seconds, fallback_to_soft=False)
-	delays = config.retry_delays_seconds
+	# Share the origin lock with worktrees running older Hillclimb versions.
+	identity = target.branch if target.remote == "origin" else f"{target.remote}\0{target.branch}"
+	key = sha256(identity.encode()).hexdigest()
+	lock = FileLock(
+		common_dir / f"hillclimb-{key}.lock", timeout=config.land.lock_timeout_seconds, fallback_to_soft=False
+	)
+	delays = config.land.retry_delays_seconds
 	for attempt in range(len(delays) + 1):
 		with lock:
 			candidate.check()
@@ -167,18 +194,18 @@ def land(candidate: Candidate, target: str, config: LandConfig) -> None:
 			candidate.check()
 			base = common_base(candidate.commit, baseline)
 			if base == candidate.commit:
-				print(f"Already integrated into origin/{target}")
+				print(f"Already integrated into {target}")
 				return
 			if base != baseline:
-				candidate = rebase(candidate, target, baseline)
+				candidate = rebase(candidate, target, baseline, config.git)
 			verify(candidate, target)
 			if push(candidate, target, baseline):
 				return
 
 		if attempt == len(delays):
-			raise ValueError(f"origin/{target} kept advancing; retry limit reached")
-		delay = delays[attempt] * random.uniform(1 - config.retry_jitter, 1 + config.retry_jitter)
-		print(f"origin/{target} advanced; retrying in {delay:.1f}s", flush=True)
+			raise ValueError(f"{target} kept advancing; retry limit reached")
+		delay = delays[attempt] * random.uniform(1 - config.land.retry_jitter, 1 + config.land.retry_jitter)
+		print(f"{target} advanced; retrying in {delay:.1f}s", flush=True)
 		time.sleep(delay)
 
 
@@ -189,14 +216,17 @@ class Arguments(argparse.Namespace):
 
 def main() -> None:
 	parser = argparse.ArgumentParser(description=__doc__)
-	_ = parser.add_argument("--target", help="branch name on origin (default: origin/HEAD)")
+	_ = parser.add_argument("--target", help="short branch name (default: git.target or the remote HEAD)")
 	_ = parser.add_argument("--dry-run", action="store_true", help="inspect only; do not fetch or integrate")
 	args = parser.parse_args(namespace=Arguments())
 	try:
-		config = load_land_config(REPOSITORY / ".hillclimb/config.toml")
-		target = default_branch() if args.target is None else args.target
-		if target.startswith(("origin/", "refs/")) or git("check-ref-format", "--branch", target) != target:
-			raise ValueError("use a short branch name, not a remote, revision or refspec")
+		config = project_config()
+		remote = config.git.remote
+		if remote not in git("remote").splitlines():
+			raise ValueError(f".hillclimb/config.toml: git.remote: no configured Git remote named {remote!r}")
+		branch = default_branch(config.git) if args.target is None else args.target
+		check_branch(remote, branch)
+		target = Destination(remote, branch)
 		candidate = Candidate.current()
 		if args.dry_run:
 			inspect(candidate, target)

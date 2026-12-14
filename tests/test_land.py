@@ -13,7 +13,7 @@ from textwrap import dedent, indent
 from typing import override
 from unittest.mock import patch
 
-from hillclimb.scripts.config import LandConfig, load_land_config
+from hillclimb.scripts.config import LandConfig, load_config
 
 SOURCE = Path(__file__).resolve().parents[1] / "hillclimb/scripts"
 
@@ -54,12 +54,12 @@ class LandConfigTests(unittest.TestCase):
 		with TemporaryDirectory() as root:
 			path = Path(root) / "config.toml"
 			defaults = LandConfig(600, (1, 3, 10), 0.2)
-			self.assertEqual(load_land_config(path), defaults)
+			self.assertEqual(load_config(path).land, defaults)
 			for content in ("", "[land]"):
 				_ = path.write_text(content)
-				self.assertEqual(load_land_config(path), defaults)
+				self.assertEqual(load_config(path).land, defaults)
 			_ = path.write_text("[land]\nretry_jitter = 1")
-			self.assertEqual(load_land_config(path), LandConfig(600, (1, 3, 10), 1))
+			self.assertEqual(load_config(path).land, LandConfig(600, (1, 3, 10), 1))
 
 
 class LandingTests(unittest.TestCase):
@@ -137,11 +137,51 @@ class LandingTests(unittest.TestCase):
 		self.assertIn("Already integrated", self.land())
 		self.assertEqual(self.calls, [["candidate", "trunk", candidate, base]])
 
+	def test_remote_and_target_apply_to_inspection_gate_and_push(self) -> None:
+		origin = git(self.remote, "show-ref")
+		upstream = self.root / "upstream.git"
+		_ = git(self.root, "clone", "-q", "--bare", str(self.remote), str(upstream))
+		_ = git(self.repo, "remote", "add", "upstream", str(upstream))
+		baseline = commit(self.repo, "baseline", "upstream only")
+		_ = git(self.repo, "push", "-q", "upstream", "HEAD:trunk")
+		_ = git(self.repo, "remote", "set-head", "upstream", "trunk")
+		path = ".hillclimb/config.toml"
+		_ = commit(self.repo, path, '[git]\nremote = "upstream"')
+		self.assertIn(f"upstream/trunk {baseline}", self.land("--dry-run"))
+		config = '[git]\nremote = "upstream"\ntarget = "batch/drafts"'
+		candidate = commit(self.repo, path, config)
+		self.assertIn("upstream/batch/drafts", self.land("--dry-run"))
+		self.assertIn("upstream/trunk", self.land("--target", "trunk"))
+		self.assertEqual(self.calls, [["candidate", "trunk", candidate, baseline]])
+		self.assertEqual(git(upstream, "rev-parse", "trunk"), candidate)
+		self.assertIn("upstream/batch/drafts", self.land())
+		self.assertEqual(git(upstream, "rev-parse", "batch/drafts"), candidate)
+		self.assertEqual(git(self.remote, "show-ref"), origin)
+
+	def test_rebase_changing_git_settings_stops_before_verification(self) -> None:
+		_ = git(self.root, "clone", "-q", "origin.git", "other")
+		other = self.root / "other"
+		baseline = commit(other, ".hillclimb/config.toml", '[git]\nremote = "upstream"')
+		_ = git(other, "push", "-q", "origin", "trunk")
+		_ = commit(self.repo, "work", "candidate")
+		self.assertIn("Git settings changed during rebase", self.land(fails=True))
+		self.assertFalse(self.calls)
+		self.assertEqual(git(self.remote, "rev-parse", "trunk"), baseline)
+
 	def test_invalid_config_stops_before_integration(self) -> None:
 		base = git(self.remote, "show-ref")
 		for settings, expected in (
 			("[land", "config.toml"),
 			("[lands]", "lands"),
+			("git = true", "git"),
+			("git.remot = 'upstream'", "git.remot"),
+			("git.remote = ''", "git.remote"),
+			("git.remote = 'missing'", "missing"),
+			("git.remote = '--upload-pack'", "git.remote"),
+			(f"git.remote = '{self.remote}'", "git.remote"),
+			("git.target = 123", "git.target"),
+			("git.target = 'origin/trunk'", "git.target"),
+			("git.target = 'refs/heads/trunk'", "git.target"),
 			("land.rety_jitter = 1", "land.rety_jitter"),
 			("land = false", "land"),
 			("land.lock_timeout_seconds = 0", "lock_timeout_seconds"),
@@ -242,6 +282,15 @@ class LandingTests(unittest.TestCase):
 		_ = git(self.repo, "worktree", "add", "-qb", "second", str(other), "trunk")
 		_ = (other / ".hillclimb/config.toml").write_text("[land]\nlock_timeout_seconds = 0.1")
 		second = commit(other, "second", "linked worktree")
+
+		upstream = self.root / "upstream.git"
+		third = self.root / "third"
+		_ = git(self.root, "clone", "-q", "--bare", str(self.remote), str(upstream))
+		_ = git(self.repo, "remote", "add", "upstream", str(upstream))
+		_ = git(self.repo, "worktree", "add", "-qb", "third", str(third), "trunk")
+		config = '[git]\nremote = "upstream"\ntarget = "trunk"\n[land]\nlock_timeout_seconds = 0.1'
+		independent = commit(third, ".hillclimb/config.toml", config)
+
 		wait = dedent(
 			"""\
 			import time
@@ -273,6 +322,8 @@ class LandingTests(unittest.TestCase):
 				self.assertEqual(len(self.calls), 1)
 				_ = self.land("--target", "batch/drafts", repo=other)
 				self.assertEqual(git(self.remote, "rev-parse", "batch/drafts"), second)
+				_ = self.land(repo=third)
+				self.assertEqual(git(upstream, "rev-parse", "trunk"), independent)
 			finally:
 				(self.root / "release").touch()
 			out, _ = process.communicate(timeout=10)
