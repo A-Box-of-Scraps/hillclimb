@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 ### Added
 
 - Hillclimb gives humans and AI agents a way to work on issues they can verify independently. Group related issues into
