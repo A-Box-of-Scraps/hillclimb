@@ -22,6 +22,7 @@ class Entry:
 @dataclass
 class Document:
 	path: Path
+	title: str = ""
 	metadata: dict[str, Entry] = field(default_factory=dict)
 	sections: dict[str, Entry] = field(default_factory=dict)
 	errors: list[str] = field(default_factory=list)
@@ -64,7 +65,7 @@ def content(token: Token) -> str:
 def read_document(path: Path, template: Template) -> Document:
 	doc = Document(path)
 	tokens = MARKDOWN.parse(path.read_text(encoding="utf-8"))
-	title = None
+	has_title = False
 	intro = Entry(1)
 	section = intro
 	section_names = {s.name for s in template.sections}
@@ -77,9 +78,10 @@ def read_document(path: Path, template: Template) -> Document:
 			top_level_list = token.type == "bullet_list_open"
 		top_heading = token.type == "heading_open" and token.level == 0
 		if top_heading and token.tag == "h1":
-			if title is not None:
+			if has_title:
 				doc.report("duplicate title", line)
-			title = content(tokens[index + 1])
+			has_title = True
+			doc.title = content(tokens[index + 1])
 			continue
 		if top_heading and token.tag == "h2":
 			heading = content(tokens[index + 1])
@@ -117,7 +119,7 @@ def read_document(path: Path, template: Template) -> Document:
 		if not section.text:
 			section.text = content(token)
 
-	if template.title.required and not title:
+	if template.title.required and not doc.title:
 		doc.report("missing or empty title")
 	if template.introduction.required and not intro.text:
 		doc.report("missing or empty introduction")
@@ -145,3 +147,41 @@ def check_fields(doc: Document, template: Template, collection: dict[Path, str])
 				doc.report(f"{rule.name}: expected at least {rule.links.minimum} {expected} link(s)", entry.line)
 			for other in sorted(entry.links - matching):
 				doc.report(f"{rule.name}: {other.name} does not match the {expected} template", entry.line)
+
+
+def check_filenames(template: Template, paths: list[Path], targets: set[Path]) -> list[str]:
+	ids: dict[int, Path] = {}
+	errors: list[str] = []
+	for path in paths:
+		relative = path.relative_to(ROOT)
+		try:
+			number = template.identifier(path)
+		except ValueError as exc:
+			if not targets or path in targets:
+				errors.append(f"{relative}: {exc}")
+			continue
+		if number is not None:
+			previous = ids.setdefault(number, path)
+			if previous != path and (not targets or path in targets or previous in targets):
+				errors.append(f"{relative}: duplicate ID {number} also in {previous.name}")
+	return errors
+
+
+def discover(templates: dict[str, Template], targets: set[Path]) -> tuple[dict[Path, str], list[str]]:
+	collection: dict[Path, str] = {}
+	errors: list[str] = []
+	for key, template in templates.items():
+		paths = sorted(path for path in ROOT.glob(template.path) if path.is_file())
+		if not targets and not paths and template.required:
+			errors.append(f"{template.path}: missing required document")
+		for path in paths:
+			relative = path.relative_to(ROOT)
+			if path in collection:
+				errors.append(f"{relative}: matches multiple templates: {collection[path]}, {key}")
+				continue
+			collection[path] = key
+		errors.extend(check_filenames(template, paths, targets))
+	for path in sorted(targets - collection.keys()):
+		if not path.is_file():
+			errors.append(f"{path}: file not found")
+	return collection, errors

@@ -1,7 +1,9 @@
 # Coordinate active batches
 
-- Status: open
+- Status: accepted
 - Responsible: Titouan Réthoré
+- Accepted by: Titouan Réthoré
+- Accepted on: 2026-12-14
 
 ## Context
 
@@ -45,6 +47,26 @@ work remains. Repeat generation and compare the files byte for byte.
 - [Batch template](../../../hillclimb/templates/batch.yaml)
 - Project owner discussion on coordinating multiple active batches.
 
+## Resolution
+
+The board now shows only active batches, grouped by the responsible human
+or listed as available. Blocked work stays visible. Full validation reports
+a stale board without rewriting it.
+
+The assignment, blocking and closure trial reproduced the expected board at
+each step. All 15 tests passed on the reviewed implementation, `2206664`.
+
+## Retrospective
+
+The installed validator still passed when the first active batch had no
+board. It was checking the previous release's rules. Running the candidate
+against a disposable copy of our own documents exposed that difference
+without disturbing the working installation.
+
+For future upgrades, repeat the same scenario with the candidate before
+replacing the installed tools. After installation, check that the new rule
+catches the original failure before correcting it.
+
 ## Log
 
 ### 2026-12-14
@@ -59,3 +81,7 @@ fail validation. Regenerating restored agreement each time. Restoring the
 original assignment reproduced the board byte for byte.
 
 The installed scripts remain at the last accepted revision pending review.
+
+Titouan Réthoré accepted the batch. After installing `2206664`, validation
+flagged this batch's stale assignment without changing the board. Regeneration
+removed it, a second run produced identical bytes, and all ten documents passed.
