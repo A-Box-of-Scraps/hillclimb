@@ -1,7 +1,9 @@
 # Land verified candidates
 
-- Status: open
+- Status: accepted
 - Responsible: Titouan Réthoré
+- Accepted by: Titouan Réthoré
+- Accepted on: 2026-12-14
 
 ## Context
 
@@ -51,6 +53,27 @@ resolution, branch cleanup or external coordination service.
 - [Project boundaries](../../research/PROJECT.md)
 - Project owner discussion on sequential integration per target.
 
+## Resolution
+
+Titouan Réthoré accepted the installed landing command at `010175f`. All
+seven gate checks passed, including 33 tests. In the successful race, both
+changes survived and the remote tip matched the reverified commit. When
+reverification failed, the competing commit remained the remote tip.
+
+The dry run against `origin/main` confirmed a clean candidate that needed
+no rebase. Repeating a completed landing in the disposable repository skipped
+the gate and left history unchanged.
+
+## Retrospective
+
+The local lock saved duplicate work, but only the independent-clone trial
+tested what happens when another writer bypasses that lock. Keep both trials:
+a worktree test cannot establish that the remote update is safe.
+
+The fresh installation also caught a cache problem hidden by this project's
+ignore rules. For the next batch, test installation and upgrades in a clean
+consumer repository with its own gate and no inherited developer settings.
+
 ## Log
 
 ### 2026-12-14
@@ -68,3 +91,5 @@ and the remote stayed at the intermediate commit.
 Exercised the distributed gate and landing command against a disposable
 bare remote. Compared the final remote SHA and parent with the verification
 output and checked both contributors' files.
+
+Titouan Réthoré approved integration into `main` using the installed command.
