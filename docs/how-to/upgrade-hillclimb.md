@@ -82,24 +82,6 @@ example, `git -C "$source_repo" show "$new:hillclimb/scripts/gate.py"`). Apply t
 including additions and removals. The distribution patch doesn't include the root `LICENSE`. Review any license changes
 separately and copy the updated file as in the [installation instructions](install-hillclimb.md#copy-one-snapshot).
 
-<!-- remove-after: v0.2.0 -->
-
-## Migrate scripts with inline dependencies
-
-Bring over the distribution's `pyproject.toml`, `uv.lock` and ignore rules together. Keep your local checks in
-`scripts/gate.py`. Remove the old `# /// script` block, including its closing marker, or uv will run the script in a
-separate environment. Move any extra dependencies imported by your gate into the installed project with `uv add
---project .hillclimb PACKAGE` and review the resulting lockfile changes.
-
-Update shell commands, CI and agent instructions to put `--project .hillclimb --locked` after `uv run` for Hillclimb
-scripts only. In a customized gate, add `import sys` and run validation with the gate's interpreter:
-
-```python
-gate.check("Hillclimb documents", [sys.executable, ".hillclimb/scripts/validate.py"])
-```
-
-Leave commands for your own tests alone. They run from your repository root with your tools.
-
 ## Prove the project still behaves like yours
 
 ```sh

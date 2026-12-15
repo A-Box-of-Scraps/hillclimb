@@ -1,6 +1,6 @@
 # Migrate the Hillclimb distribution to a standalone uv project
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -52,9 +52,7 @@ use of Hillclimb's environment.
 The distribution now ships a standalone uv project and lockfile. The maintainer setup still uses mise. Landing runs the
 locked project after rebasing, validation uses the gate's interpreter and consumer checks use the caller's tools.
 
-On Linux, `mise run gate -- --target origin/main` passed all 45 tests. Both consumer fixtures synced twice without Git
-changes, passed BasedPyright and Ruff, rejected an incomplete result and published the correction to a disposable
-remote. The Python 3.12 host retained its environment, lockfile and syntax checks. Wheel-only dry runs resolved all nine
-locked dependencies for Linux x64, Windows x64 and macOS on Intel and Apple Silicon.
-
-Pending: confirm the native macOS and Windows consumer jobs in CI before closing this issue.
+The [v0.2.0 release workflow](https://github.com/A-Box-of-Scraps/hillclimb/actions/runs/49578128352) passed the full
+gate on Linux and the consumer tests on macOS and Windows. On all three platforms, both consumer fixtures synced twice
+without Git changes, passed BasedPyright and Ruff, rejected an incomplete result and published the correction to a
+disposable remote. The Python 3.12 host retained its environment, lockfile and syntax checks.
