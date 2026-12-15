@@ -79,10 +79,8 @@ git diff -- .hillclimb
 
 For overlaps, skip the bulk apply. Compare the old file in `$scratch`, the installed file and the candidate (for
 example, `git -C "$source_repo" show "$new:hillclimb/scripts/gate.py"`). Apply the reviewed changes individually,
-including additions and removals. Check for changes to the upstream license separately. For example, our pinned snapshot
-at `37e42a5` predates the root `LICENSE`. A project upgrading from that revision won't get the license from the
-distribution patch. Copy it from the candidate revision as in the
-[installation instructions](install-hillclimb.md#copy-one-snapshot).
+including additions and removals. The distribution patch doesn't include the root `LICENSE`. Review any license changes
+separately and copy the updated file as in the [installation instructions](install-hillclimb.md#copy-one-snapshot).
 
 <!-- remove-after: v0.2.0 -->
 
