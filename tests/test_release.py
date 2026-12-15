@@ -1,5 +1,7 @@
-"""Exercise release preparation in a disposable repository."""
+"""Exercise release preparation and packaging in a disposable repository."""
 
+import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -8,8 +10,10 @@ from functools import cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import override
+from zipfile import ZipFile
 
-SCRIPT = Path(__file__).resolve().parents[1] / ".github/scripts/release.py"
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / ".github/scripts/release.py"
 HEADER = "# Changelog\n\n## [Unreleased]\n\n"
 CHANGES = "### Added\n\n- One feature.\n\n### Fixed\n\n- One bug.\n"
 HISTORY = "## [0.0.1] - 2026-01-01\n\n- A previous release.\n"
@@ -73,6 +77,35 @@ class ReleaseTests(unittest.TestCase):
 				self.assertEqual(result.returncode, 0, result.stderr)
 				self.assertEqual(result.stdout.strip(), expected)
 				self.assertEqual(self.notes.read_text(), CHANGES)
+
+	def test_package_ships_the_release_version_and_matching_lock(self) -> None:
+		project = self.repo / "hillclimb"
+		project.mkdir()
+		for name in ("pyproject.toml", "uv.lock"):
+			_ = shutil.copyfile(ROOT / "hillclimb" / name, project / name)
+		for name in ("LICENSE", "docs/example", "skills/example"):
+			path = self.repo / name
+			path.parent.mkdir(exist_ok=True)
+			path.touch()
+		_ = self.changelog.write_text(HEADER + CHANGES)
+		self.git("add", ".")
+		self.git("commit", "-qm", "Prepare distribution")
+
+		version = "1.2.3-rc.1"
+		result = self.prepare("--version", version)
+		self.assertEqual(result.returncode, 0, result.stderr)
+		_ = subprocess.run(
+			["bash", SCRIPT.with_name("package-release.sh")],
+			cwd=self.repo,
+			env={**os.environ, "VERSION": result.stdout.strip()},
+			capture_output=True,
+			check=True,
+		)
+		with ZipFile(self.repo / f"hillclimb-{version}.zip") as archive:
+			archive.extractall(self.repo / "unpacked")
+		shipped = self.repo / "unpacked" / f"hillclimb-{version}" / "hillclimb"
+		self.assertIn('version = "1.2.3rc1"', (shipped / "pyproject.toml").read_text())
+		_ = subprocess.run(["uv", "lock", "--check"], cwd=shipped, capture_output=True, check=True)
 
 	def test_rejects_bad_versions_and_missing_notes_before_writing(self) -> None:
 		self.git("tag", "v1.0.0")
