@@ -46,3 +46,15 @@ use of Hillclimb's environment.
 - [Maintainer environment setup](../../../mise.toml)
 - [Consumer workflow test](../../../tests/test_consumer.py)
 - [uv project environments](https://docs.astral.sh/uv/concepts/projects/layout/)
+
+## Resolution
+
+The distribution now ships a standalone uv project and lockfile. The maintainer setup still uses mise. Landing runs the
+locked project after rebasing, validation uses the gate's interpreter and consumer checks use the caller's tools.
+
+On Linux, `mise run gate -- --target origin/main` passed all 45 tests. Both consumer fixtures synced twice without Git
+changes, passed BasedPyright and Ruff, rejected an incomplete result and published the correction to a disposable
+remote. The Python 3.12 host retained its environment, lockfile and syntax checks. Wheel-only dry runs resolved all nine
+locked dependencies for Linux x64, Windows x64 and macOS on Intel and Apple Silicon.
+
+Pending: confirm the native macOS and Windows consumer jobs in CI before closing this issue.

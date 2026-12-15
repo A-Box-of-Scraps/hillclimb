@@ -67,7 +67,9 @@ class WorkspaceTests(unittest.TestCase):
 	@cached_property
 	def root(self) -> Path:
 		workspace = self.enterContext(TemporaryDirectory())
-		root = shutil.copytree(SOURCE, Path(workspace) / ".hillclimb", ignore=shutil.ignore_patterns("__pycache__"))
+		root = shutil.copytree(
+			SOURCE, Path(workspace) / ".hillclimb", ignore=shutil.ignore_patterns("__pycache__", ".venv", ".ruff_cache")
+		)
 		(root / "research").mkdir()
 		_ = (root / "research/PROJECT.md").write_text(PROJECT, encoding="utf-8")
 		return root

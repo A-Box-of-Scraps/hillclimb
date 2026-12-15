@@ -9,8 +9,8 @@ with a project brief and no existing issues or batches so the example paths matc
 ## Put something on the board
 
 ```sh
-uv run .hillclimb/scripts/new.py issue "Keep the last word"
-uv run .hillclimb/scripts/new.py batch "Finish the speech"
+uv run --project .hillclimb --locked .hillclimb/scripts/new.py issue "Keep the last word"
+uv run --project .hillclimb --locked .hillclimb/scripts/new.py batch "Finish the speech"
 ```
 
 Fill in the generated files. For this trial, one sentence per section will do. In the issue, describe a final word lost
@@ -26,8 +26,8 @@ Both documents need **References**. You can point to `[Project](../../research/P
 alone for now.
 
 ```sh
-uv run .hillclimb/scripts/board.py
-uv run .hillclimb/scripts/validate.py
+uv run --project .hillclimb --locked .hillclimb/scripts/board.py
+uv run --project .hillclimb --locked .hillclimb/scripts/validate.py
 ```
 
 Open `.hillclimb/board/BOARD.md`. Check that **Finish the speech** appears under **Available** and follow the link.

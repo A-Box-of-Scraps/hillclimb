@@ -30,10 +30,10 @@ sections:
       Result: [passed, failed]
 ```
 
-`uv run .hillclimb/scripts/new.py trial "Restart offline"` creates `trials/0001-restart-offline.md` in an empty
-collection. The skeleton includes `- Result: pending` and an empty `## Issues`. Add a relative Markdown link to an
-actual issue. Change the result to `passed` and validation now requires a nonempty `## Evidence` too. Editing metadata
-doesn't regenerate the skeleton.
+`uv run --project .hillclimb --locked .hillclimb/scripts/new.py trial "Restart offline"` creates
+`trials/0001-restart-offline.md` in an empty collection. The skeleton includes `- Result: pending` and an empty `##
+Issues`. Add a relative Markdown link to an actual issue. Change the result to `passed` and validation now requires a
+nonempty `## Evidence` too. Editing metadata doesn't regenerate the skeleton.
 
 ## Discovery and naming
 

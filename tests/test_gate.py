@@ -16,7 +16,9 @@ class GateTests(unittest.TestCase):
 	@cached_property
 	def root(self) -> Path:
 		root = Path(self.enterContext(TemporaryDirectory()))
-		_ = shutil.copytree(SOURCE, root / ".hillclimb", ignore=shutil.ignore_patterns("__pycache__"))
+		_ = shutil.copytree(
+			SOURCE, root / ".hillclimb", ignore=shutil.ignore_patterns("__pycache__", ".venv", ".ruff_cache")
+		)
 		_ = (root / ".gitignore").write_text("__pycache__/\n")
 		return root
 
@@ -178,6 +180,8 @@ class GateTests(unittest.TestCase):
 		_ = (self.root / "policy.toml").write_text("private = 42")
 		_ = self.git("add", "policy.toml")
 		(self.root / ".hillclimb/templates/project.yaml").unlink()
+		(self.root / ".hillclimb/uv.lock").unlink()
+		_ = (self.root / ".hillclimb/pyproject.toml").write_text("[project]\n")
 		(self.root / "tests").mkdir()
 		_ = (self.root / "tests/new check.py").write_text("pass")
 		_ = (self.root / "tests-unrelated").touch()
@@ -186,6 +190,8 @@ class GateTests(unittest.TestCase):
 		for path in (
 			".hillclimb/scripts/gate.py",
 			".hillclimb/templates/project.yaml",
+			".hillclimb/pyproject.toml",
+			".hillclimb/uv.lock",
 			"policy.toml",
 			"tests/new check.py",
 		):

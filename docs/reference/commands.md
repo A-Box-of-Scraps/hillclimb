@@ -1,7 +1,8 @@
 # Commands
 
 Run these from the root of a project with an [installed snapshot](../how-to/install-hillclimb.md). Each accepts
-`--help`. The scripts declare Python 3.15 or newer and their dependencies inline for `uv run`. The last two commands
+`--help`. Run `uv sync --project .hillclimb --locked` to prepare the shared Python environment. The `--project` option
+selects Hillclimb without changing the working directory. `--locked` rejects a stale lockfile. The last two commands
 require Git and a commit. All five return zero on success and nonzero on failure.
 
 The installation is located from the script path. Relative file arguments to `validate.py` are resolved from your
@@ -10,15 +11,15 @@ current directory.
 ## new.py
 
 ```text
-uv run .hillclimb/scripts/new.py TEMPLATE [TITLE] [--directory SUBDIR] [--filename NAME.md]
+uv run --project .hillclimb --locked .hillclimb/scripts/new.py TEMPLATE [TITLE] [--directory SUBDIR] [--filename NAME.md]
 ```
 
 Creates a UTF-8 Markdown skeleton without overwriting an existing file. Use the template filename without `.yaml`. Quote
 a multiword title. A collection needs a title. A fixed path uses the template name when the title is omitted.
 
 ```sh
-uv run .hillclimb/scripts/new.py issue "Recover an offline draft"
-uv run .hillclimb/scripts/new.py research "Cache eviction" --directory storage
+uv run --project .hillclimb --locked .hillclimb/scripts/new.py issue "Recover an offline draft"
+uv run --project .hillclimb --locked .hillclimb/scripts/new.py research "Cache eviction" --directory storage
 ```
 
 A recursive collection accepts subdirectories relative to its root. A filename override is a single filename and must
@@ -28,7 +29,7 @@ required fields. Fill in the blanks before validation. New conditional requireme
 ## board.py
 
 ```sh
-uv run .hillclimb/scripts/board.py
+uv run --project .hillclimb --locked .hillclimb/scripts/board.py
 ```
 
 Reads the templates and batch records, checks them and writes `.hillclimb/board/BOARD.md` only if its bytes need to
@@ -42,7 +43,7 @@ issues never appear.
 ## validate.py
 
 ```text
-uv run .hillclimb/scripts/validate.py [PATH ...]
+uv run --project .hillclimb --locked .hillclimb/scripts/validate.py [PATH ...]
 ```
 
 No arguments: check all templates, required documents, collection membership, filenames, fields, local links, reciprocal
@@ -54,13 +55,13 @@ path to check its contributing batches and freshness. A targeted check doesn't e
 valid. An existing file outside the template patterns is not a document check. Look at the reported document count.
 
 ```sh
-uv run .hillclimb/scripts/validate.py .hillclimb/research/PROJECT.md
+uv run --project .hillclimb --locked .hillclimb/scripts/validate.py .hillclimb/research/PROJECT.md
 ```
 
 ## gate.py
 
 ```text
-uv run .hillclimb/scripts/gate.py [--target BRANCH_OR_REVISION]
+uv run --project .hillclimb --locked .hillclimb/scripts/gate.py [--target BRANCH_OR_REVISION]
 ```
 
 Builds Git context and executes [project-owned Python checks](../how-to/define-your-gate.md) from the current checkout.
@@ -76,7 +77,7 @@ can have side effects.
 ## land.py
 
 ```text
-uv run .hillclimb/scripts/land.py [--target BRANCH] [--dry-run]
+uv run --project .hillclimb --locked .hillclimb/scripts/land.py [--target BRANCH] [--dry-run]
 ```
 
 Requires a clean tree, no unfinished Git operation and an existing branch on the

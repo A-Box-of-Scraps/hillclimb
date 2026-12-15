@@ -1,6 +1,8 @@
 """Git context and reporting for the project's editable gate."""
 
 import argparse
+import os
+import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -102,6 +104,18 @@ def inspect_candidate(target: str | None) -> Context:
 	return Context(REPOSITORY, source, target, candidate, baseline, frozenset(changed), bool(status), settings.remote)
 
 
+def consumer_environment(repository: Path) -> dict[str, str]:
+	"""Undo uv's activation so project checks find the caller's tools."""
+	env = os.environ.copy()
+	venv = repository / ".hillclimb/.venv"
+	if Path(env.get("VIRTUAL_ENV", "")) == venv:
+		del env["VIRTUAL_ENV"]
+	bin_dir = venv / ("Scripts" if os.name == "nt" else "bin")
+	paths = env["PATH"].split(os.pathsep)
+	env["PATH"] = os.pathsep.join(path for path in paths if Path(path) != bin_dir)
+	return env
+
+
 class Gate:
 	def __init__(self, context: Context) -> None:
 		self.context: Context = context
@@ -122,7 +136,15 @@ class Gate:
 		"""Stream a command's output and return whether dependent work can proceed."""
 		print(f"Checking {name}", flush=True)
 		try:
-			result = subprocess.run(command, cwd=self.context.repository, check=False)
+			repo = self.context.repository
+			env = consumer_environment(repo)
+			# Windows searches the parent process's PATH before applying env.
+			if os.name == "nt" and not os.path.dirname(command[0]):
+				executable = shutil.which(command[0], path=env["PATH"])
+				if not executable:
+					return self.require(name, False, f"{command[0]} not found on PATH")
+				command = [executable, *command[1:]]
+			result = subprocess.run(command, cwd=repo, env=env, check=False)
 		except OSError as exc:
 			return self.require(name, False, str(exc))
 		return self.require(name, result.returncode == 0, f"exit {result.returncode}")
@@ -133,7 +155,14 @@ def show_context(context: Context, review_paths: tuple[str, ...]) -> None:
 	print(f"Candidate: {context.source} {context.candidate_commit}{state}")
 	print(f"Remote:    {context.remote}")
 	print(f"Target:    {context.target} {context.target_commit}")
-	watched = (".hillclimb/config.toml", ".hillclimb/scripts", ".hillclimb/templates", *review_paths)
+	watched = (
+		".hillclimb/config.toml",
+		".hillclimb/pyproject.toml",
+		".hillclimb/uv.lock",
+		".hillclimb/scripts",
+		".hillclimb/templates",
+		*review_paths,
+	)
 	changes = [path for path in context.changed_files if any(Path(path).is_relative_to(root) for root in watched)]
 	if changes:
 		print("Review verification changes:")

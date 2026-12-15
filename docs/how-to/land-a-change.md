@@ -34,7 +34,7 @@ The two remote commit IDs should match. Status should print nothing.
 ## Inspect without integrating
 
 ```sh
-uv run .hillclimb/scripts/land.py --dry-run
+uv run --project .hillclimb --locked .hillclimb/scripts/land.py --dry-run
 ```
 
 Read the **source**, **target** and both commit IDs. In the rehearsal the target must say `stage/rehearsal`. If it
@@ -47,7 +47,7 @@ invocation. An override lasts one command.
 ## Try the landing
 
 ```sh
-uv run .hillclimb/scripts/land.py
+uv run --project .hillclimb --locked .hillclimb/scripts/land.py
 ```
 
 In our rehearsal, expect `FAIL Complete speech` and `not pushing`. Check the remote rather than taking the program's
@@ -63,8 +63,8 @@ Neither ID should have changed. Restore the toast and amend **only this unpublis
 cp speech.txt print.txt
 git add print.txt
 git commit --amend --no-edit
-uv run .hillclimb/scripts/land.py --dry-run
-uv run .hillclimb/scripts/land.py
+uv run --project .hillclimb --locked .hillclimb/scripts/land.py --dry-run
+uv run --project .hillclimb --locked .hillclimb/scripts/land.py
 ```
 
 ## Check what arrived

@@ -1,8 +1,3 @@
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["filelock>=4.5"]
-# ///
-
 """Fast-forward an existing remote branch to a verified commit.
 
 Set remote and target in [git] to override origin and its default branch.
@@ -137,7 +132,9 @@ def rebase(candidate: Candidate, target: Destination, baseline: str, settings: G
 def verify(candidate: Candidate, target: Destination) -> None:
 	candidate.check()
 	gate = REPOSITORY / ".hillclimb/scripts/gate.py"
-	result = subprocess.run(["uv", "run", str(gate), "--target", target.branch], cwd=REPOSITORY, check=False)
+	# A rebase may have changed the gate's dependencies since land.py started.
+	command = ["uv", "run", "--project", ".hillclimb", "--locked", str(gate), "--target", target.branch]
+	result = subprocess.run(command, cwd=REPOSITORY, check=False)
 	if result.returncode:
 		raise ValueError(f"gate failed (exit {result.returncode}); not pushing")
 	candidate.check()

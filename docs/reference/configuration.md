@@ -55,8 +55,8 @@ integers or fractions, must be finite and must fit the platform timeout range ev
 A command-line target doesn't excuse a malformed config.
 
 `validate.py` checks documents, not this file. To exercise configuration and local target resolution, run `uv run
-.hillclimb/scripts/gate.py` in a trusted checkout. That also executes the project checks. For the actual remote
-destination use `uv run .hillclimb/scripts/land.py --dry-run`.
+--project .hillclimb --locked .hillclimb/scripts/gate.py` in a trusted checkout. That also executes the project checks.
+For the actual remote destination use `uv run --project .hillclimb --locked .hillclimb/scripts/land.py --dry-run`.
 
 [Configuration loader](../../hillclimb/scripts/config.py) ·
 [Define gate policy in Python](../how-to/define-your-gate.md)

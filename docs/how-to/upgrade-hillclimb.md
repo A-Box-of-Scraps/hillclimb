@@ -42,7 +42,7 @@ installation. `diff` returns 1 for differences. That's what we're looking for.
 ```sh
 scratch=$(mktemp -d)
 git -C "$source_repo" archive "$old:hillclimb" | tar -xf - -C "$scratch"
-diff -qr -x __pycache__ "$scratch" .hillclimb
+diff -qr -x .venv -x __pycache__ "$scratch" .hillclimb
 git -C "$source_repo" diff --name-status "$old" "$new" -- hillclimb/ LICENSE
 ```
 
@@ -84,11 +84,28 @@ at `37e42a5` predates the root `LICENSE`. A project upgrading from that revision
 distribution patch. Copy it from the candidate revision as in the
 [installation instructions](install-hillclimb.md#copy-one-snapshot).
 
+## Migrate scripts with inline dependencies
+
+Bring over the distribution's `pyproject.toml`, `uv.lock` and ignore rules together. Keep your local checks in
+`scripts/gate.py`. Remove the old `# /// script` block, including its closing marker, or uv will run the script in a
+separate environment. Move any extra dependencies imported by your gate into the installed project with `uv add
+--project .hillclimb PACKAGE` and review the resulting lockfile changes.
+
+Update shell commands, CI and agent instructions to put `--project .hillclimb --locked` after `uv run` for Hillclimb
+scripts only. In a customized gate, add `import sys` and run validation with the gate's interpreter:
+
+```python
+gate.check("Hillclimb documents", [sys.executable, ".hillclimb/scripts/validate.py"])
+```
+
+Leave commands for your own tests alone. They run from your repository root with your tools.
+
 ## Prove the project still behaves like yours
 
 ```sh
-uv run .hillclimb/scripts/validate.py
-uv run .hillclimb/scripts/gate.py --target HEAD
+uv sync --project .hillclimb --locked
+uv run --project .hillclimb --locked .hillclimb/scripts/validate.py
+uv run --project .hillclimb --locked .hillclimb/scripts/gate.py --target HEAD
 ```
 
 Use the real target too if you have target-specific checks. Try a deliberate failure in a disposable copy. In our

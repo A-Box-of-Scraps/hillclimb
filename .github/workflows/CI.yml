@@ -28,3 +28,18 @@ jobs:
 
       - name: Run gate
         run: mise run gate -- --target origin/main
+
+  consumer:
+    # The Linux gate already runs these tests as part of the full suite.
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: uv python ruff pypi:basedpyright
+      - name: Test the standalone distribution
+        run: python -m unittest discover -s tests -p test_consumer.py

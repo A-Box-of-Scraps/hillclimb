@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from hillclimb.scripts.config import LandConfig, load_config
 
-SOURCE = Path(__file__).resolve().parents[1] / "hillclimb/scripts"
+SOURCE = Path(__file__).resolve().parents[1] / "hillclimb"
 
 RECORD = """\
 import subprocess
@@ -97,10 +97,10 @@ class LandingTests(unittest.TestCase):
 		_ = git(self.root, "init", "-q", "--bare", "-b", "trunk", "origin.git")
 		_ = git(self.root, "init", "-q", "-b", "trunk", "work")
 		_ = git(self.repo, "remote", "add", "origin", str(self.remote))
-		scripts = shutil.copytree(
-			SOURCE, self.repo / ".hillclimb/scripts", ignore=shutil.ignore_patterns("__pycache__")
+		installation = shutil.copytree(
+			SOURCE, self.repo / ".hillclimb", ignore=shutil.ignore_patterns("__pycache__", ".venv", ".ruff_cache")
 		)
-		_ = (scripts / "gate.py").write_text(RECORD)
+		_ = (installation / "scripts/gate.py").write_text(RECORD)
 		_ = commit(self.repo, "base", "initial")
 		_ = git(self.repo, "push", "origin", "trunk", "trunk:batch/drafts")
 		_ = git(self.repo, "remote", "set-head", "origin", "trunk")

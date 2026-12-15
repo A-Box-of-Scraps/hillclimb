@@ -25,8 +25,9 @@ Challenge premature solutions and weak checks. Grill the user when goals, constr
 - **Batch:** group issues under a human responsible for the combined outcome. Agree on a demonstration. Adapt the issue
   list as you learn. Ask before changing the target or taking on consequential risk.
 
-Refresh the board after status or assignment changes. With the shipped tools, use `uv run
-.hillclimb/scripts/<script>.py`:
+Refresh the board after status or assignment changes. For older snapshots, follow the project's own commands. If
+`.hillclimb/pyproject.toml` exists, run `uv sync --project .hillclimb --locked` from the repository root and use `uv run
+--project .hillclimb --locked .hillclimb/scripts/<script>.py`:
 
 - `new.py <template> "<title>"` creates a record. Fill it using the local template.
 - `board.py` regenerates the board. Check that the right work appears.

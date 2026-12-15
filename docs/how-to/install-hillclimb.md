@@ -4,8 +4,8 @@ Copy the contents of [`hillclimb/`](../../hillclimb/) into **your** project's `.
 `.hillclimb/` instead and you'll inherit our opinions, our backlog and an excellent chance of running the wrong test
 suite.
 
-You'll need Git, [uv](https://docs.astral.sh/uv/), and a shell with `tar`. The scripts ask uv for Python 3.15 or newer
-and declare their own dependencies. Allow for downloads on the first run. Your project can be written in anything.
+You'll need Git, [uv](https://docs.astral.sh/uv/), and a shell with `tar`. Your project can be written in anything.
+Hillclimb uses its own Python 3.15 or newer. Only Hillclimb developers need mise.
 
 ## Pick a project
 
@@ -40,8 +40,8 @@ revision=$(git -C "$source_repo" rev-parse HEAD)
 echo "$revision"
 ```
 
-The following copies only committed distribution files, including the little `.gitignore` that keeps Python caches out
-of your worktree. Stop if a command fails.
+The following copies only committed distribution files, including the hidden files that keep the environment and Python
+caches out of Git. Stop if a command fails.
 
 ```sh
 mkdir .hillclimb &&
@@ -55,10 +55,25 @@ git -C "$source_repo" show "$revision:LICENSE" > .hillclimb/LICENSE
 printf 'repository: https://github.com/A-Box-of-Scraps/hillclimb\nrevision: %s\n' "$revision" > .hillclimb/metadata.yaml
 ```
 
+## Prepare the scripts
+
+If your repository is a uv workspace, check that its member patterns don't include `.hillclimb/`. Hillclimb is a
+separate workspace, not a package in yours.
+
+From the repository root, create the environment from the shipped lockfile:
+
+```sh
+uv sync --project .hillclimb --locked
+```
+
+Allow for Python and package downloads on the first run. Commit `.hillclimb/pyproject.toml` and `.hillclimb/uv.lock`,
+not the ignored `.hillclimb/.venv/`. You don't need to activate it. If you edit the scripts, select that environment and
+use `.hillclimb/` as the BasedPyright project. Leave your project's Python and Ruff targets alone.
+
 ## Say what you're building
 
 ```sh
-uv run .hillclimb/scripts/new.py project "Notes"
+uv run --project .hillclimb --locked .hillclimb/scripts/new.py project "Notes"
 ```
 
 Replace `Notes` in the command with your project name. Open `.hillclimb/research/PROJECT.md` and fill in **Purpose** and
@@ -77,8 +92,8 @@ Plain text in, plain text out. Public speaking lessons sold separately.
 ```
 
 ```sh
-uv run .hillclimb/scripts/validate.py
-uv run .hillclimb/scripts/gate.py --target HEAD
+uv run --project .hillclimb --locked .hillclimb/scripts/validate.py
+uv run --project .hillclimb --locked .hillclimb/scripts/gate.py --target HEAD
 git add .hillclimb
 git diff --cached --stat
 git commit -m "Install Hillclimb and describe the project"

@@ -1,8 +1,3 @@
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["ruamel.yaml>=0.19.1", "pydantic>=2.14", "markdown-it-py>=4.3"]
-# ///
-
 """Generate the active batch board from the installed project's documents."""
 
 import argparse

@@ -14,21 +14,49 @@ BATCH = "hillclimb/batch/primes"
 PRIMES = "2 3 5 7 11 13 17 19\n"
 
 POLICY = """\
-# /// script
-# requires-python = ">=3.15"
-# dependencies = []
-# ///
+import sys
 from checks import run
 
 
 def verify(gate):
-	gate.check("Documents", ["uv", "run", ".hillclimb/scripts/validate.py"])
+	gate.check("Documents", [sys.executable, ".hillclimb/scripts/validate.py"])
+	gate.require("Gate interpreter", sys.prefix == str(gate.context.repository / ".hillclimb/.venv"))
+	if (gate.context.repository / "pyproject.toml").exists():
+		gate.check("Host Python", ["python", "check_host.py"])
 	table = (gate.context.repository / "primes.txt").read_text().split()
 	expected = [str(n) for n in range(2, 20) if all(n % d for d in range(2, n))]
 	gate.require("Complete prime table", table == expected)
 
 
 run(verify)
+"""
+
+
+HOST_PROJECT = """\
+[project]
+name = "prime-table"
+version = "1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["mdurl==0.1.2"]
+
+[tool.ruff]
+target-version = "py312"
+"""
+
+HOST_CHECK = """\
+import os
+import sys
+from pathlib import Path
+
+import mdurl
+
+root = Path(__file__).resolve().parent
+print(f"Host: {Path.cwd()} {sys.executable}")
+assert Path.cwd() == root
+assert Path(sys.prefix) == root / ".venv"
+assert sys.version_info[:2] == (3, 12)
+assert not os.environ.get("VIRTUAL_ENV") or Path(os.environ["VIRTUAL_ENV"]) == root / ".venv"
+assert Path(mdurl.__file__).is_relative_to(root / ".venv")
 """
 
 
@@ -43,8 +71,13 @@ def command(repo: Path, *args: str, fails: bool = False) -> str:
 		GIT_COMMITTER_EMAIL="owner@example.invalid",
 		UV_NO_CONFIG="1",
 	)
+	# Model a caller with the consumer's Python environment active.
+	if (repo / ".venv").is_dir():
+		env["VIRTUAL_ENV"] = str(repo / ".venv")
+		bin_dir = repo / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+		env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
 	result = subprocess.run(
-		args, cwd=repo, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30, check=False
+		args, cwd=repo, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120, check=False
 	)
 	if (result.returncode != 0) != fails:
 		raise AssertionError(f"{args} returned {result.returncode}:\n{result.stdout}")
@@ -52,7 +85,9 @@ def command(repo: Path, *args: str, fails: bool = False) -> str:
 
 
 def hillclimb(repo: Path, script: str, *args: str, fails: bool = False) -> str:
-	return command(repo, "uv", "run", f".hillclimb/scripts/{script}.py", *args, fails=fails)
+	return command(
+		repo, "uv", "run", "--project", ".hillclimb", "--locked", f".hillclimb/scripts/{script}.py", *args, fails=fails
+	)
 
 
 def commit(repo: Path, message: str) -> str:
@@ -96,19 +131,58 @@ def plan(repo: Path) -> None:
 	)
 	_ = hillclimb(repo, "board")
 	_ = hillclimb(repo, "validate")
-	_ = (root / "scripts/gate.py").write_text(POLICY)
 
 
 class ConsumerTests(unittest.TestCase):
-	def test_fresh_installation(self) -> None:
-		workspace = Path(self.enterContext(TemporaryDirectory()))
+	def repository(self) -> Path:
+		workspace = Path(self.enterContext(TemporaryDirectory())).resolve()
 		_ = command(workspace, "git", "init", "-q", "--bare", "-b", "trunk", "origin.git")
 		_ = command(workspace, "git", "init", "-q", "-b", "trunk", "work")
 		repo = workspace / "work"
 		_ = command(repo, "git", "remote", "add", "origin", "../origin.git")
-		_ = shutil.copytree(DISTRIBUTION, repo / ".hillclimb", ignore=shutil.ignore_patterns("__pycache__"))
-		plan(repo)
+		return repo
+
+	def test_fresh_installation(self) -> None:
+		repo = self.repository()
+		self.install(repo)
 		self.deliver(repo)
+		self.assertFalse((repo / ".venv").exists())
+		self.assertFalse((repo / "uv.lock").exists())
+
+	def test_python_312_consumer(self) -> None:
+		repo = self.repository()
+		_ = (repo / "pyproject.toml").write_text(HOST_PROJECT)
+		_ = (repo / ".python-version").write_text("3.12\n")
+		_ = (repo / "check_host.py").write_text(HOST_CHECK)
+		_ = command(repo, "uv", "sync")
+		lock = (repo / "uv.lock").read_bytes()
+		marker = repo / ".venv/marker"
+		marker.touch()
+		self.install(repo)
+		probe = repo / "probe.py"
+		_ = probe.write_text("try:\n    pass\nexcept ValueError, OSError:\n    pass\n")
+		self.assertIn("3.12", command(repo, "ruff", "check", "probe.py", fails=True))
+		probe.unlink()
+		self.deliver(repo)
+		self.assertEqual((repo / "pyproject.toml").read_text(), HOST_PROJECT)
+		self.assertEqual((repo / "uv.lock").read_bytes(), lock)
+		self.assertTrue(marker.exists())
+
+	def install(self, repo: Path) -> None:
+		_ = shutil.copytree(
+			DISTRIBUTION, repo / ".hillclimb", ignore=shutil.ignore_patterns("__pycache__", ".venv", ".ruff_cache")
+		)
+		_ = commit(repo, "Install Hillclimb")
+		for attempt in range(2):
+			with self.subTest(sync=attempt + 1):
+				_ = command(repo, "uv", "sync", "--project", ".hillclimb", "--locked")
+				self.assertTrue((repo / ".hillclimb/.venv/pyvenv.cfg").is_file())
+				self.assertEqual(command(repo, "git", "status", "--porcelain"), "")
+		_ = command(repo, "basedpyright", "--project", ".hillclimb")
+		_ = command(repo, "ruff", "check", ".hillclimb/scripts")
+		plan(repo)
+		self.assertIn("PASS Hillclimb documents", hillclimb(repo, "gate", "--target", "HEAD"))
+		_ = (repo / ".hillclimb/scripts/gate.py").write_text(POLICY)
 
 	def deliver(self, repo: Path) -> None:
 		remote = repo.parent / "origin.git"
@@ -126,6 +200,10 @@ class ConsumerTests(unittest.TestCase):
 		_ = commit(repo, "Try an incomplete result")
 		rejection = hillclimb(repo, "land", "--target", BATCH, fails=True)
 		self.assertIn("PASS Documents", rejection)
+		self.assertIn("PASS Gate interpreter", rejection)
+		if (repo / "pyproject.toml").exists():
+			self.assertIn(f"Host: {repo} {repo / '.venv'}", rejection)
+			self.assertIn("PASS Host Python", rejection)
 		self.assertIn("FAIL Complete prime table", rejection)
 		self.assertEqual(command(remote, "git", "rev-parse", BATCH), base)
 
@@ -165,5 +243,7 @@ class ConsumerTests(unittest.TestCase):
 		self.assertEqual(command(delivered, "git", "rev-parse", "HEAD"), tip)
 		self.assertEqual((delivered / "primes.txt").read_text(), PRIMES)
 		self.assertNotIn("Publish primes", (delivered / ".hillclimb/board/BOARD.md").read_text())
+		if (delivered / "pyproject.toml").exists():
+			_ = command(delivered, "uv", "sync", "--locked")
 		self.assertIn("PASS Complete prime table", hillclimb(delivered, "gate"))
 		self.assertEqual(command(delivered, "git", "status", "--porcelain"), "")

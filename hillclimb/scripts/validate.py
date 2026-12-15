@@ -1,8 +1,3 @@
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["ruamel.yaml>=0.19.1", "pydantic>=2.14", "markdown-it-py>=4.3"]
-# ///
-
 """Check Hillclimb templates, documents and local references without changing them."""
 
 import argparse
@@ -44,7 +39,7 @@ def check_board(batches: list[Document]) -> str | None:
 		if expected == render_board([]):
 			return None
 		problem = "missing"
-	return f"board/BOARD.md is {problem}. Run: uv run .hillclimb/scripts/board.py"
+	return f"board/BOARD.md is {problem}. Run: uv run --project .hillclimb --locked .hillclimb/scripts/board.py"
 
 
 def validate(targets: set[Path]) -> int:

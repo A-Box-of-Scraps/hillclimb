@@ -2,9 +2,8 @@
 
 Pick a failure you'd be embarrassed to ship. Make it happen on purpose. Your gate should object.
 
-Edit **`.hillclimb/scripts/gate.py` in your project**. It's ordinary Python. Keep the script header and the call to
-`run`. The [shipped gate](../../hillclimb/scripts/gate.py) already validates the documents. Add your own checks inside
-`verify`.
+Edit **`.hillclimb/scripts/gate.py` in your project**. It's ordinary Python. Keep the imports and the call to `run`. The
+[shipped gate](../../hillclimb/scripts/gate.py) already validates the documents. Add your own checks inside `verify`.
 
 ## Start with a known failure
 
@@ -16,7 +15,7 @@ Create these two files at the root of the throwaway project only:
 ```sh
 printf 'Dear friends,\n\nTo Zoë and Sam!\n' > speech.txt
 printf 'Dear friends,\n' > print.txt
-uv run .hillclimb/scripts/gate.py --target HEAD
+uv run --project .hillclimb --locked .hillclimb/scripts/gate.py --target HEAD
 ```
 
 The default gate passes. So far the bride and groom are getting a fairly short speech.
@@ -25,7 +24,7 @@ Replace the `verify` function with this one:
 
 ```python
 def verify(gate: Gate) -> None:
-	gate.check("Hillclimb documents", ["uv", "run", ".hillclimb/scripts/validate.py"])
+	gate.check("Hillclimb documents", [sys.executable, ".hillclimb/scripts/validate.py"])
 
 	draft = gate.context.repository / "speech.txt"
 	export = gate.context.repository / "print.txt"
@@ -34,7 +33,7 @@ def verify(gate: Gate) -> None:
 ```
 
 ```sh
-uv run .hillclimb/scripts/gate.py --target HEAD
+uv run --project .hillclimb --locked .hillclimb/scripts/gate.py --target HEAD
 ```
 
 Expect `PASS Hillclimb documents`, `FAIL Complete speech` and a nonzero exit. If you're following the
@@ -55,8 +54,8 @@ its output with an independent fixture.
   candidate and target commit IDs, changed files and dirty state. For instance, a release target might warrant an
   expensive simulation.
 - **Call attention to changes in the measuring stick.** Pass project-relative files or directories to `run(verify,
-  review_paths=("tests", "package.json"))`. Scripts, templates and the Hillclimb config are already watched. The notice
-  invites inspection. It doesn't block a push.
+  review_paths=("tests", "package.json"))`. Scripts, templates, Hillclimb config, project metadata and the lockfile are
+  already watched. The notice invites inspection. It doesn't block a push.
 
 Keep checks runnable on demand and leave the checkout clean. Landing runs this gate again on the candidate it intends to
 push. A check that rewrites a tracked fixture can pass and still prevent the landing.
