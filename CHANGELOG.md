@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Changed
 
 - **Upgrading from 0.1.0?** Hillclimb's five scripts now share one locked uv project. From your repository root, run `uv

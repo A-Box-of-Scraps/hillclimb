@@ -1,6 +1,6 @@
 [project]
 name = "hillclimb"
-version = "0.0.0"
+version = "0.2.0"
 requires-python = ">=3.15"
 dependencies = [
     "filelock>=4.5",
