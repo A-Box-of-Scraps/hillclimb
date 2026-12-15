@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Upgrading from 0.1.0?** Hillclimb's five scripts now share one locked uv project. From your repository root, run `uv
+  sync --project .hillclimb --locked`. Update your commands to select that project, for example `uv run --project
+  .hillclimb --locked .hillclimb/scripts/validate.py`. If you customized `gate.py`, see the upgrade guide in this
+  release before replacing any checks.
+- Select `.hillclimb/.venv` in your editor so BasedPyright can resolve the scripts' imports. Ruff reads Hillclimb's
+  Python target from `.hillclimb/pyproject.toml`, so your project can keep its own.
+- `land.py` checks the locked environment again after rebasing. The gate runs document validation with Hillclimb's
+  Python and your checks from the repository root with your tools.
+- Release archives now carry the release version in both `hillclimb/pyproject.toml` and `hillclimb/uv.lock`.
+
+### Added
+
+- The gate flags changes to `.hillclimb/pyproject.toml` and `.hillclimb/uv.lock` for review.
+- CI tests the full installation and landing workflow on Linux, macOS and Windows, both in a non-Python repository and
+  in a Python 3.12 project with its own environment.
+- Dependabot checks Hillclimb's uv dependencies and GitHub Actions every Monday.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
