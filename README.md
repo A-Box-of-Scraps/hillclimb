@@ -1,5 +1,9 @@
 # Hillclimb
 
+[![GitHub repository](https://img.shields.io/badge/GitHub-hillclimb-BC602B?style=for-the-badge&labelColor=555555&logo=github)](https://github.com/A-Box-of-Scraps/hillclimb)
+[![MIT license](https://img.shields.io/badge/license-MIT-55AAFF?style=for-the-badge&labelColor=555555&logo=spdx)](https://github.com/A-Box-of-Scraps/hillclimb/blob/HEAD/LICENSE)
+[![CI status](https://img.shields.io/github/actions/workflow/status/A-Box-of-Scraps/hillclimb/CI.yml?style=for-the-badge&labelColor=555555&logo=githubactions&label=CI)](https://github.com/A-Box-of-Scraps/hillclimb/actions/workflows/CI.yml)
+
 > One verified improvement at a time.
 
 We can get five AI agents to work in parallel. We're still trying to figure out how to review five diffs in parallel
