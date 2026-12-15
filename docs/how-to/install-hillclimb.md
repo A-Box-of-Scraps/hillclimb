@@ -5,7 +5,7 @@ Copy the contents of [`hillclimb/`](../../hillclimb/) into **your** project's `.
 suite.
 
 You'll need Git, [uv](https://docs.astral.sh/uv/), and a shell with `tar`. Your project can be written in anything.
-Hillclimb uses its own Python 3.15 or newer. Only Hillclimb developers need mise.
+Hillclimb uses its own Python 3.15 or newer.
 
 ## Pick a project
 

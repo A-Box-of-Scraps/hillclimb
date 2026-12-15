@@ -84,6 +84,8 @@ at `37e42a5` predates the root `LICENSE`. A project upgrading from that revision
 distribution patch. Copy it from the candidate revision as in the
 [installation instructions](install-hillclimb.md#copy-one-snapshot).
 
+<!-- remove-after: v0.2.0 -->
+
 ## Migrate scripts with inline dependencies
 
 Bring over the distribution's `pyproject.toml`, `uv.lock` and ignore rules together. Keep your local checks in

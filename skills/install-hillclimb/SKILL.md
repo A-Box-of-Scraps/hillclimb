@@ -39,10 +39,6 @@ distribution. Recover a missing baseline from history or ask before proceeding.
 Apply the upstream differences, not a fresh copy. Preserve local policy, templates, settings and authored documents.
 Flag overlapping edits, including removals. Resolve intent with the user before replacing their work.
 
-For scripts with inline metadata, migrate extra dependencies to `.hillclimb/pyproject.toml` and remove the inline
-blocks. Use `sys.executable` for gate-to-validation calls. Update custom Hillclimb commands to use `uv run --project
-.hillclimb --locked`, not the host project. Keep the host's test commands. Run `uv sync --project .hillclimb --locked`.
-
 [Upgrade guide](https://github.com/A-Box-of-Scraps/hillclimb/blob/HEAD/docs/how-to/upgrade-hillclimb.md)
 
 ## Verify either path
