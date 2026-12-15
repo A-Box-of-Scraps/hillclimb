@@ -1,8 +1,3 @@
-# /// script
-# requires-python = ">=3.15"
-# dependencies = []
-# ///
-
 """Verification policy for the Hillclimb repository."""
 
 from checks import Gate, run

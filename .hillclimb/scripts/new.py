@@ -1,8 +1,3 @@
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["ruamel.yaml>=0.19.1", "pydantic>=2.14"]
-# ///
-
 """Create a new Hillclimb document without touching existing files."""
 
 import argparse
