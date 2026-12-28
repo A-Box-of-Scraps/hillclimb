@@ -15,7 +15,7 @@ description = "Prepare the local Python environment for editors and tests"
 run = [
   "test -f .venv/pyvenv.cfg || uv venv .venv",
   "uv export --project hillclimb --locked --no-emit-project --quiet -o .venv/hillclimb.txt",
-  "uv pip install --python .venv -r .venv/hillclimb.txt -r .github/scripts/release.py",
+  "uv pip install --python .venv -r .venv/hillclimb.txt",
 ]
 
 [tasks.fmt]

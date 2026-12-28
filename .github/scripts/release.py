@@ -1,33 +1,20 @@
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["semver>=3.0.4,<4"]
-# ///
+"""Prepare the changelog and release notes for the reviewed distribution."""
 
-"""Prepare the changelog and print the version for the release workflow."""
-
-import argparse
+import os
 import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from semver import Version
+
+def release_version() -> str:
+	version = subprocess.check_output(["uv", "version", "--project", "hillclimb", "--short"], text=True).strip()
+	if subprocess.check_output(["git", "tag", "--list", f"v{version}", version], text=True):
+		raise ValueError(f"Version {version} has already been released")
+	return version
 
 
-def release_version(tags: list[str], version: str, bump: str) -> Version:
-	candidates = (tag.removeprefix("v") for tag in tags)
-	versions = [Version.parse(value) for value in candidates if Version.is_valid(value)]
-	if version:
-		requested = Version.parse(version.removeprefix("v"))
-		if requested in versions:
-			raise ValueError(f"Version {requested} has already been released")
-		return requested
-	if not versions:
-		return Version(0, 1, 0)
-	return max(versions).next_version(bump)
-
-
-def prepare_changelog(version: Version, notes: Path) -> None:
+def prepare_changelog(version: str, notes: Path) -> None:
 	path = Path("CHANGELOG.md")
 	changelog = path.read_text()
 	section = re.search(r"^## \[Unreleased\][ \t]*\n(.*?)(?=^## |\Z)", changelog, re.MULTILINE | re.DOTALL)
@@ -45,22 +32,16 @@ def prepare_changelog(version: Version, notes: Path) -> None:
 	_ = path.write_text(changelog[: section.start(1)] + release + rest)
 
 
-class Arguments(argparse.Namespace):
-	version: str = ""
-	bump: str = "patch"
-	notes: Path = Path()
-
-
 if __name__ == "__main__":
-	parser = argparse.ArgumentParser(description=__doc__)
-	_ = parser.add_argument("--version")
-	_ = parser.add_argument("--bump", choices=("major", "minor", "patch"))
-	_ = parser.add_argument("--notes", required=True, type=Path)
-	args = parser.parse_args(namespace=Arguments())
-	tags = subprocess.check_output(["git", "tag", "--list"], text=True).splitlines()
 	try:
-		version = release_version(tags, args.version, args.bump)
-		prepare_changelog(version, args.notes)
+		version = release_version()
+		prepare_changelog(version, Path(os.environ["RUNNER_TEMP"]) / "notes.md")
 	except ValueError as error:
-		parser.error(str(error))
-	print(version)
+		raise SystemExit(str(error)) from error
+
+	# uv normalizes prereleases to aN, bN, rcN or .devN. Ignore local version labels.
+	public_version = version.partition("+")[0]
+	prerelease = re.search(r"(?:a|b|rc|\.dev)[0-9]+", public_version) is not None
+	with Path(os.environ["GITHUB_ENV"]).open("a") as env:
+		print(f"VERSION={version}", file=env)
+		print(f"PRERELEASE={str(prerelease).lower()}", file=env)

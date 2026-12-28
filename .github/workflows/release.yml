@@ -2,19 +2,6 @@ name: Release
 
 on:
   workflow_dispatch:
-    inputs:
-      bump:
-        description: Bump the latest SemVer tag (first release is 0.1.0)
-        type: choice
-        default: patch
-        options:
-          - patch
-          - minor
-          - major
-      version:
-        description: Optional SemVer override (e.g. 1.0.0 or 1.0.0-rc.1)
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -44,10 +31,7 @@ jobs:
           install_args: uv python
 
       - name: Prepare changelog and release notes
-        env:
-          VERSION: ${{ inputs.version }}
-          BUMP: ${{ inputs.bump }}
-        run: ./.github/scripts/prepare-release.sh
+        run: python .github/scripts/release.py
 
       - name: Tag and package the release
         run: ./.github/scripts/package-release.sh

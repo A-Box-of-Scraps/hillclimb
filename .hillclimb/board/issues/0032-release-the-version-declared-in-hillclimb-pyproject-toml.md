@@ -1,6 +1,6 @@
 # Release the version declared in hillclimb/pyproject.toml
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -32,3 +32,16 @@ project gate.
 
 - [Release workflow](../../../.github/workflows/release.yml)
 - [Distribution metadata](../../../hillclimb/pyproject.toml)
+
+## Resolution
+
+The workflow reads `uv version --project hillclimb --short` after CI. To prepare a release, run for example `uv version
+--project hillclimb --bump minor` and commit the project and lockfile before dispatching Release on main. The release
+commit now changes only the changelog. Neither setup nor release preparation requires semver.
+
+With the current `v0.2.0` tag, preparation rejected the unchanged project before writing notes. The release tests
+checked the changelog, duplicate tags, missing notes and an archived `1.2.3rc1` distribution with a matching lock. A
+disposable local remote and a stub for `gh` verified the tag pushes and GitHub prerelease flags for development, alpha,
+beta, release candidate, stable and post releases. No GitHub release was published.
+
+The project gate passed all 46 tests. Actionlint and ShellCheck passed for the release workflow and shell scripts.
