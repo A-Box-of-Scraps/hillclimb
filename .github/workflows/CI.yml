@@ -28,7 +28,8 @@ jobs:
       - name: Install and cache mise tools
         uses: jdx/mise-action@v5
         with:
-          cache: true
+          # Task-only edits to mise.toml should not invalidate the locked tools.
+          cache_key: &mise-cache-key "mise-v1-{{platform}}-{{install_args_hash}}-p{{cache_period}}-${{ hashFiles('mise.lock') }}"
 
       - name: Run gate
         run: mise run gate -- --target origin/main
@@ -43,7 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+        # On Windows, runner.temp is on the same drive as mise, so uv can hardlink packages.
+        env: &consumer-env
+          UV_CACHE_DIR: ${{ runner.temp }}/uv-cache
         with:
+          cache_key: *mise-cache-key
           install_args: uv python ruff pypi:basedpyright
       - name: Test the standalone distribution
+        env: *consumer-env
         run: python -m tests.run --consumer
