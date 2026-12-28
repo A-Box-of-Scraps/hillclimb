@@ -48,7 +48,7 @@ exit "$status"
 
 [tasks.test]
 description = "Run the test suite"
-run = "uv run --no-project --python .venv python -m unittest discover -s tests"
+run = "uv run --no-project --python .venv python -m tests.run"
 
 [tasks.validate]
 description = "Validate Hillclimb documents and the coordination board"

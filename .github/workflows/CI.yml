@@ -42,4 +42,4 @@ jobs:
         with:
           install_args: uv python ruff pypi:basedpyright
       - name: Test the standalone distribution
-        run: python -m unittest discover -s tests -p test_consumer.py
+        run: python -m tests.run --consumer
