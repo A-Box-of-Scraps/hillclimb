@@ -1,6 +1,6 @@
 # Migrate dependency updates from Dependabot to Renovate
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -33,3 +33,20 @@ sync --project hillclimb --locked` (or use `.hillclimb` for the tooling project)
 
 - [Renovate onboarding PR #2](https://github.com/A-Box-of-Scraps/hillclimb/pull/2)
 - [Issue 0030: Check for dependency updates every Monday with Dependabot](0030-check-for-dependency-updates-every-monday-with-dependabot.md)
+
+## Resolution
+
+Commit `f32cfad` removed both Dependabot version update jobs. The
+[Renovate configuration](../../../.github/renovate.json) uses the
+[shared preset](https://github.com/A-Box-of-Scraps/renovate-config) introduced in `12d5c11`. Its routine update schedule
+is Mondays (`* * * * 1`), and lockfile maintenance is enabled. This confirms the configured schedule, not the timing of
+an individual run.
+
+The [Dependency Dashboard](https://github.com/A-Box-of-Scraps/hillclimb/issues/3) lists both Actions workflows,
+`hillclimb/pyproject.toml` and `mise.toml`. Renovate updated Ruff in `e6f53a7`. The repository excludes `.hillclimb/**`
+so we upgrade the installed snapshot as a unit.
+
+[PR #8](https://github.com/A-Box-of-Scraps/hillclimb/pull/8) updated `hillclimb/uv.lock` and passed the repository and
+consumer checks. Both `uv sync --project hillclimb --locked` and `uv sync --project .hillclimb --locked` passed locally.
+GitHub reports that Dependabot alerts are enabled and automatic security fixes are disabled. We did not change those
+settings or verify their historical values.

@@ -1,6 +1,6 @@
 # Check for dependency updates every Monday with Dependabot
 
-- Status: open
+- Status: cancelled
 
 ## Problem
 
@@ -47,3 +47,10 @@ updates:
 - [Distribution](../../../hillclimb/pyproject.toml) and [lockfile](../../../hillclimb/uv.lock)
 - [Development tools](../../../mise.toml) and [workflows](../../../.github/workflows/)
 - [Dependabot options and supported ecosystems](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)
+
+## Resolution
+
+[Issue 0031](0031-migrate-dependency-updates-from-dependabot-to-renovate.md) superseded this approach. Commit `f3478cf`
+scheduled both Dependabot jobs and Dependabot proposed an Actions update (`f64d4d8`). The migration removed the jobs
+later that day, before we could verify a Monday run. Renovate now covers those dependencies and the tools pinned in
+`mise.toml`.
