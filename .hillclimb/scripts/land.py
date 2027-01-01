@@ -20,6 +20,8 @@ from checks import REPOSITORY, check_branch, default_branch, git, project_config
 from config import Config, GitConfig
 from filelock import FileLock, Timeout
 
+BOARD = ".hillclimb/board/BOARD.md"
+
 
 @dataclass(frozen=True)
 class Candidate:
@@ -30,10 +32,11 @@ class Candidate:
 	def current(cls) -> Candidate:
 		return cls(git("branch", "--show-current"), git("rev-parse", "--verify", "HEAD"))
 
-	def check(self) -> None:
+	def check(self, *, allow_board_change: bool = False) -> None:
 		if self != Candidate.current():
 			raise ValueError("HEAD or source branch changed during integration; inspect the worktree and retry")
-		if git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"):
+		paths = [f":(exclude){BOARD}"] if allow_board_change else []
+		if git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none", "--", *paths):
 			raise ValueError("working tree is not clean; commit or set aside changes before landing")
 		git_dir = Path(git("rev-parse", "--absolute-git-dir"))
 		for state in ("rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "sequencer"):
@@ -117,8 +120,18 @@ def rebase(candidate: Candidate, target: Destination, baseline: str, settings: G
 		cwd=REPOSITORY,
 		check=False,
 	)
-	if result.returncode:
-		raise ValueError("rebase failed; resolve conflicts and continue or abort the rebase before retrying")
+	while result.returncode:
+		# Keep the target's generated text during replay. Only the combined records
+		# at the end of the rebase determine the board we will verify.
+		if git("diff", "--name-only", "--diff-filter=U", "-z") != BOARD + "\0":
+			raise ValueError("rebase failed; resolve conflicts and continue or abort the rebase before retrying")
+		_ = git("restore", "--source=HEAD", "--staged", "--worktree", "--", BOARD)
+		result = subprocess.run(
+			["git", "-c", "rerere.enabled=false", "rebase", "--continue"],
+			cwd=REPOSITORY,
+			env={**os.environ, "GIT_EDITOR": "true"},
+			check=False,
+		)
 	rebased = Candidate.current()
 	if rebased.branch != candidate.branch or common_base(rebased.commit, baseline) != baseline:
 		raise ValueError("rebase did not produce the expected branch and ancestry")
@@ -129,14 +142,32 @@ def rebase(candidate: Candidate, target: Destination, baseline: str, settings: G
 	return rebased
 
 
-def verify(candidate: Candidate, target: Destination) -> None:
-	candidate.check()
-	gate = REPOSITORY / ".hillclimb/scripts/gate.py"
-	# A rebase may have changed the gate's dependencies since land.py started.
-	command = ["uv", "run", "--project", ".hillclimb", "--locked", str(gate), "--target", target.branch]
+def run_script(name: str, *args: str) -> None:
+	# Use the scripts and locked dependencies from the candidate after rebasing.
+	script = REPOSITORY / f".hillclimb/scripts/{name}.py"
+	command = ["uv", "run", "--project", ".hillclimb", "--locked", str(script), *args]
 	result = subprocess.run(command, cwd=REPOSITORY, check=False)
 	if result.returncode:
-		raise ValueError(f"gate failed (exit {result.returncode}); not pushing")
+		raise ValueError(f"{name} failed (exit {result.returncode}); not pushing")
+
+
+def refresh_board(candidate: Candidate) -> Candidate:
+	candidate.check()
+	run_script("board", "--if-needed")
+	candidate.check(allow_board_change=True)
+	if not git("status", "--porcelain", "--", BOARD):
+		return candidate
+	_ = git("add", "--", BOARD)
+	_ = git("commit", "--only", "-m", "chore(hillclimb): refresh BOARD.md", "--", BOARD)
+	refreshed = Candidate.current()
+	if refreshed.branch != candidate.branch or git("rev-parse", "HEAD^") != candidate.commit:
+		raise ValueError("unexpected HEAD after refreshing the board; inspect the worktree and retry")
+	return refreshed
+
+
+def verify(candidate: Candidate, target: Destination) -> None:
+	candidate.check()
+	run_script("gate", "--target", target.branch)
 	candidate.check()
 
 
@@ -195,6 +226,7 @@ def land(candidate: Candidate, target: Destination, config: Config) -> None:
 				return
 			if base != baseline:
 				candidate = rebase(candidate, target, baseline, config.git)
+			candidate = refresh_board(candidate)
 			verify(candidate, target)
 			if push(candidate, target, baseline):
 				return

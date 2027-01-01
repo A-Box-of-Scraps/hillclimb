@@ -40,9 +40,11 @@ def render_board(batches: list[Document]) -> str:
 	return "\n\n".join(blocks) + "\n"
 
 
-def generate() -> None:
+def generate(*, if_needed: bool = False) -> None:
 	templates = load_templates()
 	if "batch" not in templates:
+		if if_needed:
+			return
 		raise ValueError("the board requires a batch template")
 	template = templates["batch"]
 	collection, errors = discover(templates, set())
@@ -60,18 +62,27 @@ def generate() -> None:
 	data = render_board(batches).encode("utf-8")
 	if BOARD.is_symlink():
 		raise ValueError(f"refusing to overwrite a symbolic link: {BOARD}")
-	if BOARD.exists() and BOARD.read_bytes() == data:
+	if BOARD.exists():
+		if BOARD.read_bytes() == data:
+			return
+	elif if_needed and data == render_board([]).encode("utf-8"):
 		return
 	BOARD.parent.mkdir(parents=True, exist_ok=True)
 	_ = BOARD.write_bytes(data)
 
 
+class Arguments(argparse.Namespace):
+	if_needed: bool = False
+
+
 def main() -> None:
 	parser = argparse.ArgumentParser(description=__doc__)
-	_ = parser.parse_args()
+	_ = parser.add_argument("--if-needed", action="store_true", help="leave an optional board absent")
+	args = parser.parse_args(namespace=Arguments())
 	try:
-		generate()
-		print(f"Board: {BOARD}")
+		generate(if_needed=args.if_needed)
+		if BOARD.exists():
+			print(f"Board: {BOARD}")
 	except (OSError, ValueError) as exc:
 		parser.error(str(exc))
 

@@ -1,6 +1,6 @@
 # Keep the generated board consistent during landing
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -27,3 +27,12 @@ conflict. Compare the gated and pushed commits and regenerate the board to check
 ## References
 
 - [Landing script](../../../hillclimb/scripts/land.py)
+
+## Resolution
+
+Landing now keeps the target's board when it is the only conflict, then regenerates from the combined records before
+each gate. A changed board gets its own commit. Projects without an active batch can still omit the board.
+
+Before the fix, divergent board edits stopped the rebase and identical edits landed a stale board. The local remote
+tests now verify both paths, the gated and pushed commit IDs, no-op regeneration, missing boards and failure on
+conflicting or invalid records. The repository gate passed all 51 tests.
