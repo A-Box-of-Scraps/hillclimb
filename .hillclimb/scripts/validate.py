@@ -6,9 +6,9 @@ from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
-from board import BOARD, render_board
+from board import BOARD, COLLECTIONS, render_board
 from documents import Document, check_fields, discover, read_document
-from templates import load_templates
+from templates import Template, load_templates
 
 
 def check_supersession(doc: Document, lookup: Callable[[Path], Document | None]) -> None:
@@ -28,17 +28,12 @@ def check_supersession(doc: Document, lookup: Callable[[Path], Document | None])
 				doc.report(f"{path.name} needs a reciprocal '{reciprocal}' link to {doc.path.name}", entry.line)
 
 
-def check_board(batches: list[Document]) -> str | None:
-	expected = render_board(batches)
-	if BOARD.exists():
-		if BOARD.read_bytes() == expected.encode("utf-8"):
-			return None
-		problem = "outdated"
-	else:
-		# Standalone work doesn't require a board until a batch needs coordination.
-		if expected == render_board([]):
-			return None
-		problem = "missing"
+def check_board(templates: dict[str, Template], records: dict[str, list[Document]]) -> str | None:
+	exists = BOARD.exists()
+	expected = render_board(templates, records, optional=not exists)
+	if expected is None or (exists and BOARD.read_bytes() == expected):
+		return None
+	problem = "outdated" if exists else "missing"
 	return f"board/BOARD.md is {problem}. Run: uv run --project .hillclimb --locked .hillclimb/scripts/board.py"
 
 
@@ -48,7 +43,7 @@ def validate(targets: set[Path]) -> int:
 	collection, errors = discover(templates, targets - {BOARD})
 	selected = targets.intersection(collection) if targets else set(collection)
 	if BOARD in targets:
-		selected.update(path for path, key in collection.items() if key == "batch")
+		selected.update(path for path, key in collection.items() if key in COLLECTIONS)
 
 	# Targeted checks also need the far end of each supersession link.
 	@cache
@@ -56,7 +51,7 @@ def validate(targets: set[Path]) -> int:
 		key = collection.get(path)
 		return read_document(path, templates[key]) if key else None
 
-	batches: list[Document] = []
+	records: dict[str, list[Document]] = {key: [] for key in COLLECTIONS}
 	for path in sorted(selected):
 		doc = lookup(path)
 		if doc is None:
@@ -65,10 +60,10 @@ def validate(targets: set[Path]) -> int:
 		check_fields(doc, templates[key], collection)
 		if key == "decision":
 			check_supersession(doc, lookup)
-		elif key == "batch":
-			batches.append(doc)
+		elif key in records:
+			records[key].append(doc)
 		errors.extend(doc.errors)
-	if check_freshness and not errors and (problem := check_board(batches)):
+	if check_freshness and not errors and (problem := check_board(templates, records)):
 		errors.append(problem)
 	for error in errors:
 		print(error, file=sys.stderr)

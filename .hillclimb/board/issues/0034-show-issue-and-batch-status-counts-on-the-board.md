@@ -1,6 +1,6 @@
 # Show issue and batch status counts on the board
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -27,3 +27,12 @@ regenerate and compare both summaries with the records. Check a customized templ
 ## References
 
 - [Keep the generated board consistent during landing](0033-keep-the-generated-board-consistent-during-landing.md)
+
+## Resolution
+
+The board now summarizes issues and batches in template order, including statuses with zero records. Existing batch
+listings are unchanged. Both full and board-only validation catch stale issue counts.
+
+The repository gate passed 54 tests. In a separate local landing trial, two branches each resolved one of two open
+issues. Both summaries showed one open and one resolved. The verified and pushed board showed zero open and two resolved
+after regeneration.

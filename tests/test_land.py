@@ -285,6 +285,7 @@ class LandingTests(unittest.TestCase):
 		landed = git(self.remote, "rev-parse", "trunk")
 		self.assertEqual(self.calls, [["candidate", "trunk", landed, tip]])
 		board = git(self.remote, "show", f"trunk:{BOARD}")
+		self.assertIn("**Batches:** 2 open - 0 blocked", board)
 		self.assertIn("0001 - First", board)
 		self.assertIn("0002 - Second", board)
 		self.assertFalse(git(self.repo, "status", "--porcelain"))

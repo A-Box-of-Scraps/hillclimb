@@ -358,6 +358,10 @@ class BoardTests(WorkspaceTests):
 			"""\
 			# Board
 
+			**Issues:** 1 open - 0 blocked - 0 resolved - 0 cancelled
+
+			**Batches:** 3 open - 2 blocked - 1 accepted - 1 cancelled
+
 			## Available
 
 			- [0001 - Offline drafts](batches/0001-batch.md)
@@ -402,8 +406,41 @@ class BoardTests(WorkspaceTests):
 		_ = self.batch(1, "Drafts", "cancelled", "Sam")
 		self.assertIn("board.py", self.cli("validate.py", fails=True))
 		_ = self.cli("board.py")
-		self.assertEqual(board.read_text(), "# Board\n\n## Available\n\n## Assigned\n")
+		self.assertIn("**Batches:** 0 open - 0 blocked - 0 accepted - 1 cancelled", board.read_text())
+		self.assertTrue(board.read_text().endswith("## Available\n\n## Assigned\n"))
 		_ = self.cli("validate.py")
+
+	def test_issue_counts_without_active_batches(self) -> None:
+		board = self.root / "board/BOARD.md"
+		_ = self.cli("board.py", "--if-needed")
+		self.assertFalse(board.exists())
+		_ = self.cli("board.py")
+		self.assertIn("**Issues:** 1 open - 0 blocked - 0 resolved - 0 cancelled", board.read_text())
+		self.assertIn("**Batches:** 0 open - 0 blocked - 0 accepted - 0 cancelled", board.read_text())
+		self.assertNotIn("Recover offline drafts", board.read_text())
+		_ = self.write("board/issues/0001-test.md", ISSUE.replace("Status: open", "Status: blocked"))
+		self.assertIn("outdated", self.cli("validate.py", board, fails=True))
+		self.assertIn("outdated", self.cli("validate.py", fails=True))
+		_ = self.cli("board.py", "--if-needed")
+		self.assertIn("**Issues:** 0 open - 1 blocked - 0 resolved - 0 cancelled", board.read_text())
+		_ = self.cli("validate.py")
+
+	def test_counts_follow_template_choices(self) -> None:
+		template = self.root / "templates/issue.yaml"
+		_ = template.write_text(template.read_text().replace("[open, blocked,", "[blocked, deferred, open,"))
+		_ = self.write("board/issues/0002-test.md", ISSUE.replace("Status: open", "Status: deferred"))
+		_ = self.cli("board.py")
+		board = self.root / "board/BOARD.md"
+		self.assertIn("**Issues:** 0 blocked - 1 deferred - 1 open - 0 resolved - 0 cancelled", board.read_text())
+		_ = self.cli("validate.py", board)
+
+	def test_invalid_issue_preserves_last_good_board(self) -> None:
+		_ = self.cli("board.py")
+		board = self.root / "board/BOARD.md"
+		original = board.read_bytes()
+		_ = self.write("board/issues/0001-test.md", ISSUE.replace("Status: open", "Status: bogus"))
+		self.assertIn("Status", self.cli("board.py", fails=True))
+		self.assertEqual(board.read_bytes(), original)
 
 	def test_manual_board_changes_require_regeneration(self) -> None:
 		_ = self.batch(1, "Edit [drafts]")
