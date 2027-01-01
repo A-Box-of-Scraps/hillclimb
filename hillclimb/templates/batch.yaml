@@ -39,7 +39,7 @@ metadata:
   - name: Accepted by
     required_when:
       Status: [accepted]
-    guidance: Identify the human who accepted the combined outcome.
+    guidance: Name everyone who accepted the combined outcome.
 
   - name: Accepted on
     type: date
