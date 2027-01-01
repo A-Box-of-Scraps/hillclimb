@@ -36,8 +36,8 @@ Occasionally those people are us, six months ago. Keep their reasoning intact. I
 and link the two records both ways.
 
 The same distinction applies to work. A resolved **issue** tells us what was wrong and how we checked the fix. An
-accepted **batch** preserves the combined result and what we learned. To find out who needs help _today_, read
-[the board](../../.hillclimb/board/BOARD.md) instead of excavating old batches.
+accepted **batch** preserves the combined result and what we learned. To find out who needs help _today_, look for
+`Status: blocked` in [the records](../../.hillclimb/board/).
 
 ## Start small
 
@@ -45,6 +45,5 @@ Our [project brief](../../.hillclimb/research/PROJECT.md) tells a newcomer what 
 stops. It's the only document our shipped templates require in an otherwise empty installation. Add an architecture map
 when there's somewhere to get lost.
 
-And if you're wondering why we haven't added seventeen settings for customizing the board,
+And if you're wondering why we expect projects to adapt the scripts,
 [we wrote that down](../../.hillclimb/decisions/0001-keep-hillclimb-a-methodology-with-an-adaptable-reference-implementation.md).
-You could spend all day reading the board generator and never find out.

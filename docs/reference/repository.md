@@ -12,21 +12,20 @@ An adopting project needs only the **contents** of `hillclimb/`, copied to `.hil
 
 ## Inside an installation
 
-Paths below are relative to the consumer's `.hillclimb/`. Authored documents and generated files appear as needed.
+Paths below are relative to the consumer's `.hillclimb/`. Documents appear as needed.
 
 | Path                               | Role                                                                                                |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `pyproject.toml`                   | Python requirement, runtime dependencies and editor settings for the scripts.                       |
 | `uv.lock`                          | Exact dependency versions. Commit this file alongside `pyproject.toml`.                             |
 | `.venv/`                           | Local environment created by `uv sync --project .hillclimb --locked`. Git ignores it.               |
-| `scripts/`                         | [Five commands](commands.md) and their helpers. Edit `gate.py` to define project policy.            |
+| `scripts/`                         | [Commands](commands.md) and their helpers. Edit `gate.py` to define project policy.                 |
 | `templates/*.yaml`                 | [Document rules and authoring guidance](templates.md). Local changes affect existing documents too. |
 | `config.example.toml`              | Commented defaults. The scripts don't read this file.                                               |
 | `config.toml`                      | Optional [Git and landing settings](configuration.md) owned by the project.                         |
 | `metadata.yaml`                    | Optional installation record maintained by the project, not runtime settings.                       |
 | `research/`, `arch/`, `decisions/` | Purpose, evidence, current design and decisions. See [document lifecycles](documents.md).           |
 | `board/issues/`, `board/batches/`  | Source records of work.                                                                             |
-| `board/BOARD.md`                   | Generated view of active batches. Change the records, then regenerate.                              |
 
 ## Which revision am I running?
 

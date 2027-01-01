@@ -49,7 +49,8 @@ the answer can still be **no**.
 You don't need our tools to try this. If you'd like a working starting point, take
 [our scripts and templates](hillclimb/) and change them to suit your project.
 
-We use Hillclimb to build Hillclimb. See [what we're working on](.hillclimb/board/BOARD.md) or
+We use Hillclimb to build Hillclimb. Browse [issues](.hillclimb/board/issues/) and [batches](.hillclimb/board/batches/),
+or see
 [how we checked that another project could actually use it](.hillclimb/board/batches/0005-validate-hillclimb-v1.md).
 
 ## For agents

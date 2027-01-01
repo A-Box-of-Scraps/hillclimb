@@ -39,9 +39,14 @@ so take that one back to the human.
 
 ## Who's looking after this?
 
-That's the question [our board](../../.hillclimb/board/BOARD.md) answers. Available batches need a human. Assigned
-batches have one. Either can be blocked. We leave completed work out of the way and keep
-[the records](../../.hillclimb/board/batches/) for anyone who needs the evidence later.
+Look at `Responsible` in the [batch](../../.hillclimb/board/batches/). If nobody's named, the batch still needs a human.
+Either way, it can be blocked. To find the batches that need attention, search for active statuses:
+
+```sh
+rg -n --heading '^- Status: (open|blocked)$' .hillclimb/board/batches
+```
+
+Completed batches stay at their original paths so the evidence is still there when you need it.
 
 It takes no particular number of issues or agents to justify a batch. One irreversible change to how we store somebody's
 life's work might warrant plenty of human attention. A hundred typo fixes might warrant a spell checker.

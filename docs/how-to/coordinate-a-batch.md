@@ -19,8 +19,8 @@ If nobody can run the demonstration, make establishing a useful trial the first 
 
 ## Make ownership visible
 
-Give the batch a name that describes the outcome. Put it on the board as available until a human takes responsibility.
-Once assigned, show their name. If progress depends on something outside the team's control, mark the batch blocked and
+Give the batch a name that describes the outcome. Leave `Responsible` out until a human takes responsibility. Once
+assigned, put their name there. If progress depends on something outside the team's control, mark the batch blocked and
 record what would unblock it.
 
 Link the [issues](write-an-issue.md) instead of copying their contents. Give each active issue one coordinating batch so
@@ -54,8 +54,7 @@ still uncertain. Examine particular tests, implementation choices or evidence wh
   what cost attention and what should change next time?
 - **No longer worth pursuing:** cancel the batch and preserve the reason. Don't dress it up as a successful delivery.
 
-Refresh the board after status or assignment changes. Completed work should leave the active view, not disappear from
-history.
+Keep the batch at its original path so links to its evidence still work.
 
 For a real example, compare
 [the original landing target](../../.hillclimb/board/batches/0004-land-verified-candidates.md#target) with

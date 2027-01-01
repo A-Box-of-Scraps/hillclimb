@@ -51,7 +51,7 @@ description = "Run the test suite"
 run = "uv run --no-project --python .venv python -m tests.run"
 
 [tasks.validate]
-description = "Validate Hillclimb documents and the coordination board"
+description = "Validate Hillclimb documents"
 run = "uv run --project .hillclimb --locked .hillclimb/scripts/validate.py"
 
 [tasks.check]

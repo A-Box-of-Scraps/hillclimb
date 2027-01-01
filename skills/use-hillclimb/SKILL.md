@@ -7,9 +7,15 @@ description: >-
 
 # Work with Hillclimb
 
-Read project instructions and the brief (usually `.hillclimb/research/PROJECT.md`). Consult the board when choosing or
-coordinating work. Load other records as needed. Follow local conventions over upstream examples. If the scripts aren't
-installed, use the project's tools without installing anything.
+Read project instructions and the brief (usually `.hillclimb/research/PROJECT.md`). Check issue and batch records when
+choosing or coordinating work. Load other records as needed. Follow local conventions over upstream examples. If the
+scripts aren't installed, use the project's tools without installing anything.
+
+To find active records with the default templates:
+
+```sh
+rg -n --heading '^- Status: (open|blocked)$' .hillclimb/board
+```
 
 ## Establish the gap
 
@@ -25,12 +31,10 @@ Challenge premature solutions and weak checks. Grill the user when goals, constr
 - **Batch:** group issues under a human responsible for the combined outcome. Agree on a demonstration. Adapt the issue
   list as you learn. Ask before changing the target or taking on consequential risk.
 
-Refresh the board after status or assignment changes. If `.hillclimb/pyproject.toml` exists, run `uv sync --project
-.hillclimb --locked` from the repository root and use `uv run --project .hillclimb --locked
-.hillclimb/scripts/<script>.py`:
+If `.hillclimb/pyproject.toml` exists, run `uv sync --project .hillclimb --locked` from the repository root and use `uv
+run --project .hillclimb --locked .hillclimb/scripts/<script>.py`:
 
 - `new.py <template> "<title>"` creates a record. Fill it using the local template.
-- `board.py` regenerates the board. Check that the right work appears.
 - `validate.py` checks the documents.
 
 ## Verify and integrate
@@ -53,8 +57,8 @@ Show what changed, how to reproduce it, remaining uncertainty and decisions wort
 outside the conversation. Update stale architecture and propose records for consequential human decisions.
 
 Demonstrate the combined batch outcome against the baseline. Ask the human for acceptance. Never accept on their behalf.
-On rejection, keep the batch open and investigate the gap. After acceptance, record who accepted what and when, write
-the retrospective and refresh the board.
+On rejection, keep the batch open and investigate the gap. After acceptance, record who accepted what and when and write
+the retrospective.
 
 [Writing issues](https://github.com/A-Box-of-Scraps/hillclimb/blob/HEAD/docs/how-to/write-an-issue.md) ·
 [Coordinating batches](https://github.com/A-Box-of-Scraps/hillclimb/blob/HEAD/docs/how-to/coordinate-a-batch.md) ·

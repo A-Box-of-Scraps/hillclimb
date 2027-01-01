@@ -99,7 +99,7 @@ right there. Now open it again.
 
 That kind of review takes concentration. We'd rather have some left for it. We also want to be able to close every agent
 conversation, come back on Monday and find out what's underway, what changed and why we believed it worked. That's what
-we ask of [our board](../../.hillclimb/board/BOARD.md) and the records behind it.
+we ask of [our issues and batches](../../.hillclimb/board/).
 
 We can delegate a great deal of work, but we're still responsible for what we put in people's hands.
 

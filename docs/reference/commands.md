@@ -3,7 +3,7 @@
 Run these from the root of a project with an [installed snapshot](../how-to/install-hillclimb.md). Each accepts
 `--help`. Run `uv sync --project .hillclimb --locked` to prepare the shared Python environment. The `--project` option
 selects Hillclimb without changing the working directory. `--locked` rejects a stale lockfile. The last two commands
-require Git and a commit. All five return zero on success and nonzero on failure.
+require Git and a commit. All commands return zero on success and nonzero on failure.
 
 The installation is located from the script path. Relative file arguments to `validate.py` are resolved from your
 current directory.
@@ -26,20 +26,6 @@ A recursive collection accepts subdirectories relative to its root. A filename o
 still satisfy the naming rules. Neither option applies to a fixed path. The skeleton reflects defaults and currently
 required fields. Fill in the blanks before validation. New conditional requirements can appear when you change a status.
 
-## board.py
-
-```sh
-uv run --project .hillclimb --locked .hillclimb/scripts/board.py
-```
-
-Reads the templates and batch records, checks them and writes `.hillclimb/board/BOARD.md` only if its bytes need to
-change. Requires a batch template. Invalid batches stop generation before replacing the previous board. Refuses a
-symbolic link at the output file.
-
-The shipped renderer lists open and blocked batches by numeric ID. Unassigned work appears under **Available**. Assigned
-work is grouped by responsible human, sorted by name ignoring case. Blocked work is marked in either group. Standalone
-issues never appear.
-
 ## validate.py
 
 ```text
@@ -47,12 +33,11 @@ uv run --project .hillclimb --locked .hillclimb/scripts/validate.py [PATH ...]
 ```
 
 No arguments: check all templates, required documents, collection membership, filenames, fields, local links, reciprocal
-decision links and board freshness. A project with no active batches can omit the board. An existing board must be
-current, even when empty. Validation never regenerates it.
+decision links.
 
-With paths: check selected documents, still loading the templates and discovering the collections. Include the board
-path to check its contributing batches and freshness. A targeted check doesn't establish that the whole project is
-valid. An existing file outside the template patterns is not a document check. Look at the reported document count.
+With paths: check selected documents, still loading the templates and discovering the collections. A targeted check
+doesn't establish that the whole project is valid. An existing file outside the template patterns is not a document
+check. Look at the reported document count.
 
 ```sh
 uv run --project .hillclimb --locked .hillclimb/scripts/validate.py .hillclimb/research/PROJECT.md

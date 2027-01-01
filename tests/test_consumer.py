@@ -119,8 +119,9 @@ def plan(repo: Path) -> None:
 		References="[Current table](../../../primes.txt)",
 	)
 	_ = hillclimb(repo, "new", "batch", "Publish primes")
+	batch = root / "board/batches/0001-publish-primes.md"
 	fill(
-		root / "board/batches/0001-publish-primes.md",
+		batch,
 		Context="Prepare a reference table for publication.",
 		Baseline="Four primes.",
 		Target="Eight primes.",
@@ -129,7 +130,7 @@ def plan(repo: Path) -> None:
 		Issues="[Complete the table](../issues/0001-complete-the-table.md)",
 		References="[Project](../../research/PROJECT.md)",
 	)
-	_ = hillclimb(repo, "board")
+	_ = batch.write_text(batch.read_text().replace("- Status: open", "- Status: open\n- Responsible: Fixture owner"))
 	_ = hillclimb(repo, "validate")
 
 
@@ -221,7 +222,6 @@ class ConsumerTests(unittest.TestCase):
 		accepted = dedent(
 			"""\
 			- Status: accepted
-			- Responsible: Fixture owner
 			- Accepted by: Fixture owner
 			- Accepted on: 2026-12-14
 			"""
@@ -230,8 +230,7 @@ class ConsumerTests(unittest.TestCase):
 			batch.read_text().replace("- Status: open\n", accepted)
 			+ "\n## Resolution\nVerified eight primes.\n\n## Retrospective\nCheck the upper boundary.\n"
 		)
-		self.assertIn("outdated", hillclimb(repo, "validate", fails=True))
-		_ = hillclimb(repo, "board")
+		_ = hillclimb(repo, "validate")
 		tip = commit(repo, "Accept the publication")
 		published = hillclimb(repo, "land")
 		self.assertIn(f"Candidate: {BATCH} {tip}\n", published)
@@ -242,7 +241,7 @@ class ConsumerTests(unittest.TestCase):
 		_ = command(repo.parent, "git", "clone", "-q", str(remote), str(delivered))
 		self.assertEqual(command(delivered, "git", "rev-parse", "HEAD"), tip)
 		self.assertEqual((delivered / "primes.txt").read_text(), PRIMES)
-		self.assertNotIn("Publish primes", (delivered / ".hillclimb/board/BOARD.md").read_text())
+		self.assertFalse((delivered / ".hillclimb/board/BOARD.md").exists())
 		if (delivered / "pyproject.toml").exists():
 			_ = command(delivered, "uv", "sync", "--locked")
 		self.assertIn("PASS Complete prime table", hillclimb(delivered, "gate"))

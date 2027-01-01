@@ -72,11 +72,10 @@ raise the count. Images don't count. Other local document links in that field mu
 
 ## Where the schema ends
 
-A new template participates in creation and validation. It doesn't acquire a board or custom relationship rules. The
-[board renderer](../../hillclimb/scripts/board.py) knows the numbered `batch` collection and its fields.
-[Validation](../../hillclimb/scripts/validate.py) knows the reciprocal links for `decision`. Change those conventions
+A new template participates in creation and validation. Custom relationship rules still need code. For example,
+[validation](../../hillclimb/scripts/validate.py) checks reciprocal links for `decision`. Change those conventions
 together with their consumers.
 
 [Shipped templates](../../hillclimb/templates/) · [Schema](../../hillclimb/scripts/templates.py) ·
 [Markdown reader](../../hillclimb/scripts/documents.py) ·
-[Adapt a status and test the board](../how-to/adapt-hillclimb.md)
+[Adapt a status and find active work](../how-to/adapt-hillclimb.md)

@@ -42,8 +42,7 @@ describe the shipped templates, not a workflow engine. Edit the Markdown directl
 | Batch  | `cancelled`                 | Explain why in the resolution.                                                        |
 
 A batch's **Issues** section must link to at least one issue. Add or drop links as the investigation develops. A
-rejected demonstration can leave the batch open with additional issues. Regenerate the [board](commands.md#boardpy)
-after changes to active work, including assignment and acceptance.
+rejected demonstration can leave the batch open with additional issues.
 
 The validator can check that `Accepted by` has content and `Accepted on` is a real date. It can't check that a human saw
 the result. It also doesn't enforce a sequence of status changes, resolve linked issues, or prevent two active batches

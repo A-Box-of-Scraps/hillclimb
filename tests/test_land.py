@@ -17,8 +17,6 @@ from hillclimb.scripts.config import LandConfig, load_config
 
 SOURCE = Path(__file__).resolve().parents[1] / "hillclimb"
 
-BOARD = ".hillclimb/board/BOARD.md"
-
 RECORD = """\
 import subprocess
 import sys
@@ -238,88 +236,38 @@ class LandingTests(unittest.TestCase):
 		self.assertEqual(git(self.remote, "rev-parse", "batch/drafts~2"), tip)
 		self.assertEqual(self.calls, [["candidate", "batch/drafts", landed, tip]])
 
-	def prepare_board(self) -> None:
-		(self.repo / ".hillclimb/board/batches").mkdir(parents=True)
-		_ = commit(
-			self.repo,
-			".hillclimb/templates/batch.yaml",
-			dedent("""\
-				name: Batch
-				path: board/batches/*.md
-				naming: sequential
-				metadata:
-				  - name: Status
-				    choices: [open, blocked]
-				    required: true
-				"""),
-		)
-
-	def test_refresh_board_before_gate_without_rebase(self) -> None:
-		self.prepare_board()
-		source = commit(self.repo, ".hillclimb/board/batches/0001-first.md", "# First\n\n- Status: open\n")
-		_ = self.land("--dry-run")
-		self.assertFalse((self.repo / BOARD).exists())
-		_ = self.land()
-		tip = git(self.remote, "rev-parse", "trunk")
-		self.assertEqual(self.calls[0][2], tip)
-		self.assertEqual(git(self.remote, "rev-parse", "trunk^"), source)
-		self.assertEqual(git(self.remote, "log", "-1", "--format=%s"), "chore(hillclimb): refresh BOARD.md")
-		self.assertEqual(git(self.remote, "diff", "--name-only", source, tip), BOARD)
-		self.assertIn("0001 - First", git(self.remote, "show", f"trunk:{BOARD}"))
-		unchanged = commit(self.repo, "another", "ready")
-		_ = self.land()
-		self.assertEqual(git(self.remote, "rev-parse", "trunk"), unchanged)
-
-	def land_parallel_batches(self, local_board: str) -> None:
-		self.prepare_board()
-		base = commit(self.repo, BOARD, "initial\n")
-		_ = git(self.repo, "switch", "-qc", "parallel", base)
-		_ = (self.repo / BOARD).write_text("remote\n")
-		tip = commit(self.repo, ".hillclimb/board/batches/0001-first.md", "# First\n\n- Status: open\n")
+	def test_rebase_preserves_independent_batches_without_a_refresh_commit(self) -> None:
+		first = ".hillclimb/board/batches/0001-first.md"
+		second = ".hillclimb/board/batches/0002-second.md"
+		_ = git(self.repo, "switch", "-qc", "parallel")
+		(self.repo / first).parent.mkdir(parents=True)
+		tip = commit(self.repo, first, "# First\n\n- Status: open\n")
 		_ = git(self.repo, "push", "origin", "HEAD:trunk")
 		_ = git(self.repo, "switch", "-q", "candidate")
-		(self.repo / ".hillclimb/board/batches").mkdir(exist_ok=True)
-		_ = (self.repo / BOARD).write_text(local_board)
-		_ = commit(self.repo, ".hillclimb/board/batches/0002-second.md", "# Second\n\n- Status: open\n")
+		(self.repo / second).parent.mkdir(parents=True, exist_ok=True)
+		_ = commit(self.repo, second, "# Second\n\n- Status: blocked\n")
 		_ = self.land()
 		landed = git(self.remote, "rev-parse", "trunk")
 		self.assertEqual(self.calls, [["candidate", "trunk", landed, tip]])
-		board = git(self.remote, "show", f"trunk:{BOARD}")
-		self.assertIn("**Batches:** 2 open - 0 blocked", board)
-		self.assertIn("0001 - First", board)
-		self.assertIn("0002 - Second", board)
+		self.assertEqual(git(self.remote, "rev-parse", "trunk^"), tip)
+		self.assertEqual(git(self.remote, "diff", "--name-only", tip, landed), second)
+		self.assertFalse((self.repo / ".hillclimb/board/BOARD.md").exists())
 		self.assertFalse(git(self.repo, "status", "--porcelain"))
 
-	def test_board_conflict_does_not_interrupt_rebase(self) -> None:
-		self.land_parallel_batches("local\n")
-
-	def test_identical_board_edits_still_require_refresh(self) -> None:
-		self.land_parallel_batches("remote\n")
-
-	def test_record_and_board_conflicts_stop_before_gate(self) -> None:
-		self.prepare_board()
-		path = ".hillclimb/board/batches/0001-first.md"
-		_ = (self.repo / BOARD).write_text("initial\n")
-		_ = commit(self.repo, path, "# First\n\n- Status: open\n")
+	def test_conflict_in_legacy_summary_stops_before_gate(self) -> None:
+		path = ".hillclimb/board/BOARD.md"
+		(self.repo / path).parent.mkdir(parents=True)
+		_ = commit(self.repo, path, "initial\n")
 		_ = git(self.repo, "switch", "-qc", "parallel")
-		_ = (self.repo / BOARD).write_text("remote\n")
-		tip = commit(self.repo, path, "# Remote\n\n- Status: open\n")
+		tip = commit(self.repo, path, "remote\n")
 		_ = git(self.repo, "push", "origin", "HEAD:trunk")
 		_ = git(self.repo, "switch", "-q", "candidate")
-		_ = (self.repo / BOARD).write_text("local\n")
-		_ = commit(self.repo, path, "# Local\n\n- Status: open\n")
+		_ = commit(self.repo, path, "local\n")
 		self.assertIn("rebase failed", self.land(fails=True))
 		self.assertIn(f"UU {path}", git(self.repo, "status", "--short"))
 		self.assertFalse(self.calls)
 		self.assertEqual(git(self.remote, "rev-parse", "trunk"), tip)
 		_ = git(self.repo, "rebase", "--abort")
-
-	def test_invalid_records_stop_refresh_before_gate(self) -> None:
-		self.prepare_board()
-		_ = commit(self.repo, ".hillclimb/board/batches/0001-test.md", "# Test\n\n- Status: unknown\n")
-		self.assertIn("Status", self.land(fails=True))
-		self.assertFalse(self.calls)
-		self.assertEqual(git(self.remote, "rev-parse", "trunk"), git(self.repo, "rev-parse", "trunk"))
 
 	def test_unfinished_merge_cannot_land_even_with_a_clean_tree(self) -> None:
 		_ = git(self.repo, "switch", "-qc", "alternate")

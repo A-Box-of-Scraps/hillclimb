@@ -1,6 +1,6 @@
 # Remove the generated BOARD.md summary
 
-- Status: open
+- Status: resolved
 
 ## Problem
 
@@ -42,3 +42,16 @@ multi-project website as part of this issue.
 - [Original board generation](0006-generate-the-coordination-board.md)
 - [Board handling during landing](0033-keep-the-generated-board-consistent-during-landing.md)
 - [Status counts](0034-show-issue-and-batch-status-counts-on-the-board.md)
+
+## Resolution
+
+Removed the generated summary and its generator from the repository and distribution. Validation now checks the records
+directly. Landing stops on conflicts without rewriting files or creating refresh commits. The guides and agent skill
+show how to search the records.
+
+In disposable copies of this repository and a fresh installation, the search found an open issue and an assigned batch,
+then both after changing their status to blocked. Validation passed in both states and rejected a broken issue link.
+Neither installation created a summary.
+
+The repository gate passed 44 tests, including a rebase of independent batches with no extra commit and a conflict in a
+legacy `BOARD.md` that stopped before the gate.

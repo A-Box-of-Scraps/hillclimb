@@ -28,7 +28,7 @@ Start with [a basic installation](how-to/install-hillclimb.md). There's an optio
 remote. Use it to [make the gate reject a broken result](how-to/define-your-gate.md), then
 [land the corrected change](how-to/land-a-change.md) without touching a shared server.
 
-Already installed? [Adapt the templates and board](how-to/adapt-hillclimb.md) or
+Already installed? [Adapt the templates](how-to/adapt-hillclimb.md) or
 [upgrade without losing local changes](how-to/upgrade-hillclimb.md).
 
 ## I need to look something up
@@ -52,7 +52,8 @@ Already installed? [Adapt the templates and board](how-to/adapt-hillclimb.md) or
 
 ## See it in practice
 
-We use Hillclimb to build Hillclimb. [Our board](../.hillclimb/board/BOARD.md) shows who's looking after what. Here's
+We use Hillclimb to build Hillclimb. Browse [issues](../.hillclimb/board/issues/) and
+[batches](../.hillclimb/board/batches/). Here's
 [a real batch](../.hillclimb/board/batches/0005-validate-hillclimb-v1.md) with its issues, evidence and an account of
 what we still couldn't prove.
 

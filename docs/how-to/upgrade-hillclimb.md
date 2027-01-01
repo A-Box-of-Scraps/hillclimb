@@ -46,10 +46,10 @@ diff -qr -x .venv -x __pycache__ "$scratch" .hillclimb
 git -C "$source_repo" diff --name-status "$old" "$new" -- hillclimb/ LICENSE
 ```
 
-The first comparison will also list your board, research, configuration and other project files. Leave them alone.
-Compare paths **relative to the two installation roots**: `$scratch/scripts/land.py` and `hillclimb/scripts/land.py`
-refer to the same file. Look for paths that occur on **both** lists, including deletions, renames and new upstream files
-that would collide with local ones.
+The first comparison will also list your issues, batches, research, configuration and other project files. Leave them
+alone. Compare paths **relative to the two installation roots**: `$scratch/scripts/land.py` and
+`hillclimb/scripts/land.py` refer to the same file. Look for paths that occur on **both** lists, including deletions,
+renames and new upstream files that would collide with local ones.
 
 Say you changed `scripts/gate.py` and upstream changed only `scripts/checks.py`. The two edits don't overlap, although
 you should still try your gate against the new helper. If both sides changed `gate.py`, inspect all three versions. Keep
@@ -92,7 +92,7 @@ uv run --project .hillclimb --locked .hillclimb/scripts/gate.py --target HEAD
 
 Use the real target too if you have target-specific checks. Try a deliberate failure in a disposable copy. In our
 [speech example](define-your-gate.md), remove the toast from the print edition. The gate must still reject it. Restore
-the file. If you customized the board, [check an active batch by name](adapt-hillclimb.md). Inspect the diff for
+the file. If you customized batch statuses, [check an active batch by name](adapt-hillclimb.md). Inspect the diff for
 unexpected changes to authored documents.
 
 Only after those checks, edit `.hillclimb/metadata.yaml` to record the full `new` revision. Review the staged diff,

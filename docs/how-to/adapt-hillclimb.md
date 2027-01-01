@@ -1,12 +1,12 @@
 # Adapt Hillclimb without losing a batch
 
 Suppose your team calls active work `underway` instead of `open`. Change the template, run the validator, get a green
-result. There's just one small matter. Your work has disappeared from the board.
+result. There's just one small matter. Your usual search for active work returns nothing.
 
 Let's reproduce that in a disposable copy of an [installed project](install-hillclimb.md). Use a clean branch. Start
 with a project brief and no existing issues or batches so the example paths match.
 
-## Put something on the board
+## Find an active batch
 
 ```sh
 uv run --project .hillclimb --locked .hillclimb/scripts/new.py issue "Keep the last word"
@@ -26,12 +26,11 @@ Both documents need **References**. You can point to `[Project](../../research/P
 alone for now.
 
 ```sh
-uv run --project .hillclimb --locked .hillclimb/scripts/board.py
 uv run --project .hillclimb --locked .hillclimb/scripts/validate.py
+rg -n --heading '^- Status: (open|blocked)$' .hillclimb/board/batches
 ```
 
-Open `.hillclimb/board/BOARD.md`. Check that **Finish the speech** appears under **Available** and follow the link.
-That's the behavior to preserve.
+Check that the search finds `0001-finish-the-speech.md`. Open the batch and follow the issue link.
 
 ## Make the vocabulary change
 
@@ -45,26 +44,18 @@ default: underway
 Keep the surrounding indentation. Update the guidance too. In `.hillclimb/board/batches/0001-finish-the-speech.md`,
 change `Status: open` to `Status: underway`. Leave the issue alone: it has its own vocabulary.
 
-Generate and validate again, **in that order**. Now read the board.
+Run the same two commands again. Validation passes. The search misses the batch because it still looks for `open`.
 
-Validation can pass with an empty board. The generator selects `open` and `blocked` batches. The validator uses the same
-renderer to check freshness. Both agree that your brand-new status is somebody else's problem.
-
-## Fix the assumption and test the outcome
-
-In your installed `scripts/board.py`, find the filter inside `render_board` and change its set of active statuses from
-`{"open", "blocked"}` to `{"underway", "blocked"}`. Regenerate and validate. Now check independently:
+## Check the new vocabulary
 
 ```sh
-grep -F 'Finish the speech' .hillclimb/board/BOARD.md
+rg -n --heading '^- Status: (underway|blocked)$' .hillclimb/board/batches
 ```
 
-Try a blocked batch with a `Responsible` human. It should move under **Assigned** and retain the blocked marker. Cancel
-it, add a **Resolution** explaining why, regenerate and confirm it leaves the board. In a real project, keep a small
-fixture covering those transitions rather than requiring this particular speech to stay on the board forever.
+You should see `0001-finish-the-speech.md` again. Mark the batch `blocked` and check that you can still find it. Cancel
+it, add a **Resolution** explaining why and validate again. Now the search should come up empty.
 
-Commit the template, affected documents, renderer and regenerated board together. When upgrading, these are deliberate
-local changes. If you ask an agent to make the adaptation, give it the same before-and-after demonstration. “Validation
-passes” is precisely how we got into this mess.
+Update any saved searches and agent instructions that assume batches start as `open`. Commit those changes with the
+template and affected records. When upgrading, keep the same before-and-after check.
 
 [Template rules](../reference/templates.md) · [Keep local changes on upgrade](upgrade-hillclimb.md)

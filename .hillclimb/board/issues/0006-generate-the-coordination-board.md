@@ -32,6 +32,7 @@ with the expected Markdown. Follow the links. Break a batch's status and confirm
 
 ## Resolution
 
-[board.py](../../../hillclimb/scripts/board.py) generates the two sections from batch documents. The CLI tests verified
-grouping, numeric order across the 9999 boundary, blocked markers, relative links and exclusion of completed work.
-Invalid status metadata left the last good board intact.
+[board.py](https://github.com/A-Box-of-Scraps/hillclimb/blob/2206664845994d5309a052f2e3c683e13cae443f/hillclimb/scripts/board.py)
+generates the two sections from batch documents. The CLI tests verified grouping, numeric order across the 9999
+boundary, blocked markers, relative links and exclusion of completed work. Invalid status metadata left the last good
+board intact.
